@@ -1,0 +1,4 @@
+// Root build.gradle — Gradle 9.5.1 / AGP 8.10.x
+plugins {
+    id 'com.android.application' version '9.2.1' apply false
+}

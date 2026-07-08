@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Barcodis Radar V4.0</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bb:#185FA5;--bd:#0C447C;--bl:#E6F1FB;--hr:#E24B4A;--wa:#EF9F27;--bg:#FAFAF9;--tx:#1A1A18;--ts:#5F5E5A;--br:rgba(26,26,24,.12);--r:12px;--gn:#2E7D32;--gl:#E8F5E9;--pu:#6A1B9A;--pl:#F3E5F5}
+html,body{height:100%;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--tx);font-size:15px}
+
+/* NAVBAR */
+.navbar{position:sticky;top:0;z-index:100;background:var(--bd);padding:0 16px;display:flex;align-items:center;justify-content:space-between;height:56px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.nav-left{display:flex;align-items:center;gap:10px}
+.nav-logo{width:32px;height:32px;background:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:var(--bb)}
+.nav-title{color:#fff;font-size:15px;font-weight:700;letter-spacing:.3px;text-transform:uppercase}
+
+/* MODE TABS */
+.mode-tabs{display:flex;background:#fff;border-bottom:1px solid var(--br);position:sticky;top:56px;z-index:99}
+.mode-tab{flex:1;padding:11px 4px;font-size:11px;font-weight:800;color:var(--ts);text-align:center;border:none;background:none;cursor:pointer;border-bottom:3px solid transparent;text-transform:uppercase;letter-spacing:.3px}
+.mode-tab.active{color:var(--bb);border-bottom-color:var(--bb)}
+
+/* MAIN */
+.main{padding:14px;padding-bottom:110px}
+.filter-section{background:#fff;border-radius:var(--r);padding:14px;margin-bottom:14px;border:1px solid var(--br);box-shadow:0 1px 4px rgba(0,0,0,.03)}
+.filter-title{font-size:10px;font-weight:800;color:var(--ts);text-transform:uppercase;margin-bottom:6px;letter-spacing:.5px}
+select{width:100%;padding:11px 12px;border:1px solid #E8E8E8;border-radius:8px;background:#F9F9F9;font-size:14px;appearance:none;margin-bottom:11px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+select:disabled{opacity:.4}
+.name-search{width:100%;padding:11px 12px;border:1px solid #E8E8E8;border-radius:8px;background:#F9F9F9;font-size:14px;margin-bottom:11px;outline:none}
+.name-search:focus{border-color:var(--bb);background:#fff}
+
+/* RADIUS PILLS */
+.radius-group{display:flex;gap:8px;margin-bottom:14px}
+.radius-btn{flex:1;padding:10px 4px;border-radius:8px;border:2px solid #E8E8E8;background:#F9F9F9;font-size:13px;font-weight:800;color:var(--ts);cursor:pointer;text-align:center}
+.radius-btn.active{background:var(--bl);border-color:var(--bb);color:var(--bb)}
+
+/* SCAN BTN */
+.scan-btn{width:100%;padding:15px;background:var(--bb);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer;text-transform:uppercase;letter-spacing:.3px;box-shadow:0 4px 12px rgba(24,95,165,.25)}
+.scan-btn:disabled{opacity:.6}
+
+/* PROGRESS */
+.progress-wrap{display:none;background:#fff;padding:18px;border-radius:var(--r);text-align:center;margin-bottom:14px;border:1px solid var(--br)}
+#progLabel{font-weight:700;color:var(--bb);font-size:13px}
+#progSub{font-size:11px;color:var(--ts);margin-top:5px}
+.prog-bar{height:5px;background:#EEE;border-radius:3px;overflow:hidden;margin-top:10px}
+.prog-fill{height:100%;background:var(--bb);width:0%;transition:width .5s}
+
+/* SOURCE INFO */
+.source-info{display:none;font-size:11px;color:var(--ts);text-align:center;margin-bottom:12px;padding:8px;background:#fff;border-radius:8px;border:1px solid var(--br)}
+
+/* STATS */
+.stats-grid{display:none;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.stat-card{background:#fff;border-radius:10px;padding:10px;text-align:center;border:1px solid var(--br)}
+.stat-val{font-size:22px;font-weight:800;color:var(--bb)}
+.stat-lbl{font-size:9px;color:var(--ts);text-transform:uppercase;margin-top:2px}
+
+/* FILTER TABS */
+.tabs{display:none;gap:6px;margin-bottom:14px}
+.tab{flex:1;padding:10px;background:#EEE;border-radius:8px;border:none;font-size:11px;font-weight:700;color:var(--ts);cursor:pointer}
+.tab.active{background:var(--bd);color:#fff}
+
+/* LEAD CARD */
+.lead-card{background:#fff;border-radius:var(--r);margin-bottom:14px;border:1px solid var(--br);overflow:hidden;box-shadow:0 3px 12px rgba(0,0,0,.04)}
+.lead-card.hot{border-top:4px solid var(--hr)}
+.lead-card.warm{border-top:4px solid var(--wa)}
+.lead-card.fav-card{border-top:4px solid #F0C040}
+.lead-card.boamp-card{border-top:4px solid var(--gn)}
+.lead-body{padding:14px}
+
+/* CARD HEADER */
+.lead-top{display:flex;justify-content:space-between;gap:8px;margin-bottom:12px}
+.lead-header{display:flex;gap:12px;flex:1;min-width:0}
+.lead-initials{width:44px;height:44px;min-width:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px}
+.initials-company{background:var(--bl);color:var(--bb)}
+.initials-boamp{background:var(--gl);color:var(--gn)}
+.lead-name{font-size:15px;font-weight:800;color:var(--bd);line-height:1.3;word-break:break-word}
+.lead-meta{font-size:11px;color:var(--ts);margin-top:3px;line-height:1.4}
+
+/* ACTION BUTTONS */
+.lead-actions{display:flex;flex-direction:column;gap:5px;min-width:38px}
+.act-btn{width:36px;height:32px;border-radius:7px;border:1px solid #E8E8E8;background:#FAFAFA;display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer}
+.act-btn.fav-on{background:#FFF4CC;border-color:#F0C040}
+
+/* BADGES */
+.badges{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
+.badge{font-size:9px;font-weight:800;padding:3px 8px;border-radius:999px;text-transform:uppercase}
+.b-hot{background:#FCEBEB;color:var(--hr)}
+.b-fav{background:#FFF4CC;color:#9B7C00}
+.b-pme{background:#E3F2FD;color:#1565C0}
+.b-eti{background:var(--pl);color:var(--pu)}
+.b-ge{background:#FCE4EC;color:#880E4F}
+.b-boamp{background:var(--gl);color:var(--gn)}
+.b-dist{background:#E8F5E9;color:#2E7D32}
+.b-naf{background:#F5F5F5;color:#555}
+.b-siege{background:#E3F2FD;color:#0D47A1;font-weight:900}
+.b-etab{background:#FFF8E1;color:#F57F17}
+.ca-row.ca-real .ca-label{color:var(--gn);font-weight:900}
+.ca-row.ca-real .ca-value{color:var(--gn)}
+.pappers-btn{width:100%;margin-top:8px;padding:9px;border-radius:8px;border:1px dashed var(--bb);background:#F8FBFF;color:var(--bb);font-size:11px;font-weight:700;cursor:pointer}
+.pappers-btn:disabled{opacity:.5;cursor:default}
+.filter-count{font-size:11px;font-weight:700;text-align:center;padding:8px 12px;border-radius:8px;margin-bottom:10px;display:none}
+.filter-count.ok{background:#E8F5E9;color:#1B5E20}
+.filter-count.info{background:#E3F2FD;color:#0D47A1}
+.filter-count.warn{background:#FFF8E1;color:#F57F17}
+.filter-count.danger{background:#FFEBEE;color:#B71C1C}
+.filter-hint{font-size:11px;color:var(--ts);font-weight:600;text-align:center;padding:8px;margin-bottom:10px;background:#F5F5F5;border-radius:8px;display:none}
+.scan-btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.toggle-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;margin-bottom:10px;border-top:1px solid var(--br)}
+.toggle-label{font-size:12px;font-weight:600;color:var(--ts)}
+.toggle-sublabel{font-size:10px;color:#AAA;margin-top:1px}
+.toggle-pill{padding:3px 12px;border-radius:999px;font-size:10px;font-weight:800;cursor:pointer;user-select:none}
+.toggle-pill.off{background:#EEE;color:var(--ts)}
+.toggle-pill.on{background:var(--bb);color:#fff}
+
+/* INFO SECTION */
+.info-section{background:#F8FAFE;border-radius:10px;padding:12px;margin-bottom:10px;border:1px solid var(--br)}
+.info-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
+.info-row:last-child{margin-bottom:0}
+.info-label{font-size:10px;font-weight:700;color:var(--ts);text-transform:uppercase;flex-shrink:0;width:45%}
+.info-value{font-size:12px;font-weight:600;color:var(--tx);text-align:right;flex:1}
+.info-value.big{font-size:14px;font-weight:800;color:var(--bb)}
+.info-note{font-size:9px;color:var(--ts);text-align:center;margin-top:6px;font-style:italic}
+
+/* BOAMP SIGNAL */
+.signal-box{background:var(--gl);padding:12px;border-radius:10px;margin:10px 0;border-left:4px solid var(--gn)}
+.signal-text{font-size:12px;line-height:1.5;color:var(--gn);font-weight:600}
+.insight-box{background:#FFF9E6;padding:11px;border-radius:10px;margin-bottom:10px;border:1px solid #FFEBB3}
+.insight-text{font-size:12px;color:#856404;line-height:1.4}
+
+/* RESTORE */
+.restore-wrap{text-align:center;padding-top:6px}
+.restore-btn{font-size:11px;font-weight:700;color:var(--bb);padding:5px 12px;border-radius:7px;border:1px solid var(--bb);background:#fff;cursor:pointer}
+
+/* HIDDEN BAR */
+.hidden-bar{display:none;text-align:center;padding:14px;font-size:12px;font-weight:700;color:var(--ts);cursor:pointer}
+.hidden-bar span{background:#EEE;padding:4px 14px;border-radius:999px}
+
+/* EMPTY */
+.empty-state{text-align:center;padding:48px 16px;color:var(--ts)}
+.empty-state .icon{font-size:44px;margin-bottom:14px}
+
+/* BOTTOM NAV */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:var(--bd);border-top:3px solid var(--bb);display:flex;padding-bottom:max(env(safe-area-inset-bottom),16px);padding-top:4px;height:72px;align-items:center;z-index:100;box-shadow:0 -4px 16px rgba(0,0,0,.25)}
+.nav-item{flex:1;text-align:center;font-size:10px;font-weight:800;color:rgba(255,255,255,.6);cursor:pointer;padding:6px 0}
+.nav-item.active{color:#fff}
+</style>
+</head>
+<body>
+
+<div class="navbar">
+  <div class="nav-left">
+    <div class="nav-logo">B</div>
+    <div class="nav-title">Barcodis Radar</div>
+  </div>
+</div>
+
+<div class="mode-tabs">
+  <button class="mode-tab active" onclick="setMode('dept')">🏢 Département</button>
+  <button class="mode-tab" onclick="setMode('geo')">📍 Autour de moi</button>
+  <button class="mode-tab" onclick="setMode('boamp')">📋 Marchés</button>
+</div>
+
+<div class="main">
+
+  <!-- MODE: DÉPARTEMENT -->
+  <div id="pane-dept" class="filter-section">
+    <div class="filter-title">Région</div>
+    <select id="selRegion" onchange="onRegionChange()">
+      <option value="all">Toute la France</option>
+      <option value="aura">Auvergne-Rhône-Alpes</option>
+      <option value="paca">Provence-Alpes-Côte d'Azur</option>
+      <option value="idf">Île-de-France</option>
+      <option value="bretagne">Bretagne</option>
+      <option value="nouvelle-aquitaine">Nouvelle-Aquitaine</option>
+      <option value="occitanie">Occitanie</option>
+      <option value="hauts-de-france">Hauts-de-France</option>
+      <option value="grand-est">Grand Est</option>
+      <option value="pays-de-la-loire">Pays de la Loire</option>
+      <option value="normandie">Normandie</option>
+      <option value="centre-val-de-loire">Centre-Val de Loire</option>
+      <option value="bourgogne-franche-comte">Bourgogne-Franche-Comté</option>
+    </select>
+    <div class="filter-title">Département</div>
+    <select id="selDept" disabled>
+      <option value="">Sélectionner une région d'abord</option>
+    </select>
+    <div class="filter-title">Secteur d'activité</div>
+    <select id="selSectorDept" onchange="updateFilterState('dept')">
+      <option value="all">Tous secteurs</option>
+      <option value="industrie" selected>Industrie &amp; Manufacturing (10-33)</option>
+      <option value="agro">Agroalimentaire (10-12)</option>
+      <option value="logistique">Logistique &amp; Transport (49-53)</option>
+      <option value="commerce">Commerce &amp; Distribution (45-47)</option>
+      <option value="aero_defense">Aéro / Défense (25, 30)</option>
+      <option value="construction">Construction (41-43)</option>
+    </select>
+    <div class="filter-title">Taille d'entreprise</div>
+    <select id="selSizeDept" onchange="updateFilterState('dept')">
+      <option value="all">Toutes tailles (≥ 20 sal.)</option>
+      <option value="pme_50">PME 50–99 sal.</option>
+      <option value="pme_100">PME 100–249 sal.</option>
+      <option value="ETI" selected>ETI (250–4 999 sal.)</option>
+      <option value="GE">Grande Entreprise (5 000+)</option>
+      <option value="eti_ge">ETI + Grande Entreprise</option>
+    </select>
+    <div class="filter-title">Rechercher une société (optionnel)</div>
+    <input type="text" id="searchNameDept" placeholder="Ex : Vicat, Schneider…" class="name-search" oninput="updateFilterState('dept')">
+    <div class="toggle-row" onclick="toggleTranche12()">
+      <div><div class="toggle-label">Inclure 20–49 salariés</div><div class="toggle-sublabel">Tranche 12 — exclue par défaut</div></div>
+      <div class="toggle-pill t12-pill off"></div>
+    </div>
+    <div class="filter-count" id="countDept"></div>
+    <div class="filter-hint" id="hintDept">Sélectionnez un secteur ou une taille pour lancer la recherche</div>
+    <button class="scan-btn" id="btnDept" onclick="runDeptSearch()">🔍 Rechercher les entreprises</button>
+  </div>
+
+  <!-- MODE: GÉOLOCALISATION -->
+  <div id="pane-geo" class="filter-section" style="display:none">
+    <div class="filter-title">Rayon de recherche</div>
+    <div class="radius-group">
+      <div class="radius-btn" onclick="setRadius(10,this)">10 km</div>
+      <div class="radius-btn active" onclick="setRadius(25,this)">25 km</div>
+      <div class="radius-btn" onclick="setRadius(50,this)">50 km</div>
+    </div>
+    <div class="filter-title">Secteur d'activité</div>
+    <select id="selSectorGeo" onchange="updateFilterState('geo')">
+      <option value="all">Tous secteurs</option>
+      <option value="industrie" selected>Industrie &amp; Manufacturing</option>
+      <option value="agro">Agroalimentaire</option>
+      <option value="logistique">Logistique &amp; Transport</option>
+      <option value="commerce">Commerce &amp; Distribution</option>
+      <option value="aero_defense">Aéro / Défense</option>
+      <option value="construction">Construction</option>
+    </select>
+    <div class="filter-title">Taille d'entreprise</div>
+    <select id="selSizeGeo" onchange="updateFilterState('geo')">
+      <option value="all">Toutes tailles (≥ 20 sal.)</option>
+      <option value="pme_50">PME 50–99 sal.</option>
+      <option value="pme_100">PME 100–249 sal.</option>
+      <option value="ETI" selected>ETI (250–4 999 sal.)</option>
+      <option value="GE">Grande Entreprise (5 000+)</option>
+      <option value="eti_ge">ETI + Grande Entreprise</option>
+    </select>
+    <div class="filter-title">Rechercher une société (optionnel)</div>
+    <input type="text" id="searchNameGeo" placeholder="Ex : Vicat, Schneider…" class="name-search" oninput="updateFilterState('geo')">
+    <div class="toggle-row" onclick="toggleTranche12()">
+      <div><div class="toggle-label">Inclure 20–49 salariés</div><div class="toggle-sublabel">Tranche 12 — exclue par défaut</div></div>
+      <div class="toggle-pill t12-pill off"></div>
+    </div>
+    <div class="filter-count" id="countGeo"></div>
+    <div class="filter-hint" id="hintGeo">Sélectionnez un secteur ou une taille pour lancer la recherche</div>
+    <button class="scan-btn" id="btnGeo" onclick="runGeoSearch()">📍 Me géolocaliser &amp; Chercher</button>
+  </div>
+
+  <!-- MODE: BOAMP -->
+  <div id="pane-boamp" class="filter-section" style="display:none">
+    <div class="filter-title">Département (code)</div>
+    <select id="selDeptBoamp">
+      <option value="">Tous départements</option>
+      <option value="01">01 - Ain</option><option value="02">02 - Aisne</option><option value="03">03 - Allier</option><option value="04">04 - Alpes-de-Haute-Provence</option><option value="05">05 - Hautes-Alpes</option><option value="06">06 - Alpes-Maritimes</option><option value="07">07 - Ardèche</option><option value="08">08 - Ardennes</option><option value="09">09 - Ariège</option><option value="10">10 - Aube</option><option value="11">11 - Aude</option><option value="12">12 - Aveyron</option><option value="13">13 - Bouches-du-Rhône</option><option value="14">14 - Calvados</option><option value="15">15 - Cantal</option><option value="16">16 - Charente</option><option value="17">17 - Charente-Maritime</option><option value="18">18 - Cher</option><option value="19">19 - Corrèze</option><option value="21">21 - Côte-d'Or</option><option value="22">22 - Côtes-d'Armor</option><option value="23">23 - Creuse</option><option value="24">24 - Dordogne</option><option value="25">25 - Doubs</option><option value="26">26 - Drôme</option><option value="27">27 - Eure</option><option value="28">28 - Eure-et-Loir</option><option value="29">29 - Finistère</option><option value="30">30 - Gard</option><option value="31">31 - Haute-Garonne</option><option value="32">32 - Gers</option><option value="33">33 - Gironde</option><option value="34">34 - Hérault</option><option value="35">35 - Ille-et-Vilaine</option><option value="36">36 - Indre</option><option value="37">37 - Indre-et-Loire</option><option value="38">38 - Isère</option><option value="39">39 - Jura</option><option value="40">40 - Landes</option><option value="41">41 - Loir-et-Cher</option><option value="42">42 - Loire</option><option value="43">43 - Haute-Loire</option><option value="44">44 - Loire-Atlantique</option><option value="45">45 - Loiret</option><option value="46">46 - Lot</option><option value="47">47 - Lot-et-Garonne</option><option value="48">48 - Lozère</option><option value="49">49 - Maine-et-Loire</option><option value="50">50 - Manche</option><option value="51">51 - Marne</option><option value="52">52 - Haute-Marne</option><option value="53">53 - Mayenne</option><option value="54">54 - Meurthe-et-Moselle</option><option value="55">55 - Meuse</option><option value="56">56 - Morbihan</option><option value="57">57 - Moselle</option><option value="58">58 - Nièvre</option><option value="59">59 - Nord</option><option value="60">60 - Oise</option><option value="61">61 - Orne</option><option value="62">62 - Pas-de-Calais</option><option value="63">63 - Puy-de-Dôme</option><option value="64">64 - Pyrénées-Atlantiques</option><option value="65">65 - Hautes-Pyrénées</option><option value="66">66 - Pyrénées-Orientales</option><option value="67">67 - Bas-Rhin</option><option value="68">68 - Haut-Rhin</option><option value="69">69 - Rhône</option><option value="70">70 - Haute-Saône</option><option value="71">71 - Saône-et-Loire</option><option value="72">72 - Sarthe</option><option value="73">73 - Savoie</option><option value="74">74 - Haute-Savoie</option><option value="75">75 - Paris</option><option value="76">76 - Seine-Maritime</option><option value="77">77 - Seine-et-Marne</option><option value="78">78 - Yvelines</option><option value="79">79 - Deux-Sèvres</option><option value="80">80 - Somme</option><option value="81">81 - Tarn</option><option value="82">82 - Tarn-et-Garonne</option><option value="83">83 - Var</option><option value="84">84 - Vaucluse</option><option value="85">85 - Vendée</option><option value="86">86 - Vienne</option><option value="87">87 - Haute-Vienne</option><option value="88">88 - Vosges</option><option value="89">89 - Yonne</option><option value="90">90 - Territoire de Belfort</option><option value="91">91 - Essonne</option><option value="92">92 - Hauts-de-Seine</option><option value="93">93 - Seine-Saint-Denis</option><option value="94">94 - Val-de-Marne</option><option value="95">95 - Val-d'Oise</option>
+    </select>
+    <div class="filter-title">Thématique Barcodis</div>
+    <select id="selSignalBoamp">
+      <option value="all">Toutes thématiques</option>
+      <option value="etiquetage">🤖 Étiquetage / AP</option>
+      <option value="etiquettes">🏷️ Étiquettes / consommables</option>
+      <option value="tracabilite">📦 Traçabilité / GS1</option>
+      <option value="rfid">📡 RFID</option>
+      <option value="tto">📠 Impression TTO</option>
+      <option value="mdm">📱 MDM / Mobilité</option>
+      <option value="video">🎥 Vidéo / Vision</option>
+      <option value="terminaux">📟 Terminaux mobiles</option>
+      <option value="imprimantes">🖨️ Imprimantes thermiques</option>
+    </select>
+    <button class="scan-btn" onclick="runBoampSearch()">📋 Chercher les marchés publics</button>
+  </div>
+
+  <div class="progress-wrap" id="progressWrap">
+    <div id="progLabel">Initialisation...</div>
+    <div id="progSub"></div>
+    <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+  </div>
+
+  <div class="source-info" id="sourceInfo"></div>
+
+  <div class="stats-grid" id="statsGrid">
+    <div class="stat-card"><div class="stat-val" id="s1">0</div><div class="stat-lbl">Résultats</div></div>
+    <div class="stat-card"><div class="stat-val" id="s2">–</div><div class="stat-lbl">Rayon / Zone</div></div>
+    <div class="stat-card"><div class="stat-val" id="s3">0</div><div class="stat-lbl">Favoris</div></div>
+  </div>
+
+  <div class="tabs" id="tabsRow">
+    <button class="tab active" onclick="setTab('all',this)">TOUS</button>
+    <button class="tab" onclick="setTab('fav',this)">⭐ FAVORIS</button>
+  </div>
+
+  <div id="leadsList"></div>
+  <div class="hidden-bar" id="hiddenBar" onclick="toggleHidden()"><span id="hiddenCount"></span></div>
+</div>
+
+<div class="bottom-nav">
+  <div class="nav-item active">📡 RADAR</div>
+  <div class="nav-item" onclick="exportLeads()">📧 EXPORT</div>
+</div>
+
+<script>
+// ── APIS ──────────────────────────────────────────────────────────────────────
+const ANNUAIRE_API = 'https://recherche-entreprises.api.gouv.fr/search';
+const BOAMP_API    = 'https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp/records';
+const GEO_API      = 'https://api-adresse.data.gouv.fr/reverse/';
+
+// ── DÉPARTEMENTS ──────────────────────────────────────────────────────────────
+const DEPTS = {
+  'aura':[{c:'01',n:'Ain'},{c:'03',n:'Allier'},{c:'07',n:'Ardèche'},{c:'15',n:'Cantal'},{c:'26',n:'Drôme'},{c:'38',n:'Isère'},{c:'42',n:'Loire'},{c:'43',n:'Haute-Loire'},{c:'63',n:'Puy-de-Dôme'},{c:'69',n:'Rhône'},{c:'73',n:'Savoie'},{c:'74',n:'Haute-Savoie'}],
+  'paca':[{c:'04',n:'Alpes-de-Haute-Provence'},{c:'05',n:'Hautes-Alpes'},{c:'06',n:'Alpes-Maritimes'},{c:'13',n:'Bouches-du-Rhône'},{c:'83',n:'Var'},{c:'84',n:'Vaucluse'}],
+  'idf':[{c:'75',n:'Paris'},{c:'77',n:'Seine-et-Marne'},{c:'78',n:'Yvelines'},{c:'91',n:'Essonne'},{c:'92',n:'Hauts-de-Seine'},{c:'93',n:'Seine-Saint-Denis'},{c:'94',n:'Val-de-Marne'},{c:'95',n:"Val-d'Oise"}],
+  'bretagne':[{c:'22',n:"Côtes-d'Armor"},{c:'29',n:'Finistère'},{c:'35',n:'Ille-et-Vilaine'},{c:'56',n:'Morbihan'}],
+  'nouvelle-aquitaine':[{c:'16',n:'Charente'},{c:'17',n:'Charente-Maritime'},{c:'19',n:'Corrèze'},{c:'23',n:'Creuse'},{c:'24',n:'Dordogne'},{c:'33',n:'Gironde'},{c:'40',n:'Landes'},{c:'47',n:'Lot-et-Garonne'},{c:'64',n:'Pyrénées-Atlantiques'},{c:'79',n:'Deux-Sèvres'},{c:'86',n:'Vienne'},{c:'87',n:'Haute-Vienne'}],
+  'occitanie':[{c:'09',n:'Ariège'},{c:'11',n:'Aude'},{c:'12',n:'Aveyron'},{c:'30',n:'Gard'},{c:'31',n:'Haute-Garonne'},{c:'32',n:'Gers'},{c:'34',n:'Hérault'},{c:'46',n:'Lot'},{c:'48',n:'Lozère'},{c:'65',n:'Hautes-Pyrénées'},{c:'66',n:'Pyrénées-Orientales'},{c:'81',n:'Tarn'},{c:'82',n:'Tarn-et-Garonne'}],
+  'hauts-de-france':[{c:'02',n:'Aisne'},{c:'59',n:'Nord'},{c:'60',n:'Oise'},{c:'62',n:'Pas-de-Calais'},{c:'80',n:'Somme'}],
+  'grand-est':[{c:'08',n:'Ardennes'},{c:'10',n:'Aube'},{c:'51',n:'Marne'},{c:'52',n:'Haute-Marne'},{c:'54',n:'Meurthe-et-Moselle'},{c:'55',n:'Meuse'},{c:'57',n:'Moselle'},{c:'67',n:'Bas-Rhin'},{c:'68',n:'Haut-Rhin'},{c:'88',n:'Vosges'}],
+  'pays-de-la-loire':[{c:'44',n:'Loire-Atlantique'},{c:'49',n:'Maine-et-Loire'},{c:'53',n:'Mayenne'},{c:'72',n:'Sarthe'},{c:'85',n:'Vendée'}],
+  'normandie':[{c:'14',n:'Calvados'},{c:'27',n:'Eure'},{c:'50',n:'Manche'},{c:'61',n:'Orne'},{c:'76',n:'Seine-Maritime'}],
+  'centre-val-de-loire':[{c:'18',n:'Cher'},{c:'28',n:'Eure-et-Loir'},{c:'36',n:'Indre'},{c:'37',n:'Indre-et-Loire'},{c:'41',n:'Loir-et-Cher'},{c:'45',n:'Loiret'}],
+  'bourgogne-franche-comte':[{c:'21',n:"Côte-d'Or"},{c:'25',n:'Doubs'},{c:'39',n:'Jura'},{c:'58',n:'Nièvre'},{c:'70',n:'Haute-Saône'},{c:'71',n:'Saône-et-Loire'},{c:'89',n:'Yonne'},{c:'90',n:'Territoire de Belfort'}]
+};
+
+// ── EFFECTIFS & CATÉGORIES ────────────────────────────────────────────────────
+// Codes officiels INSEE (tranche_effectif_salarie), réutilisés indépendamment
+// dans TRANCHE_REVENUE, LARGE_TRANCHES, EXCLUDED_TINY et SIZE_TRANCHE_SETS —
+// toute modification de ce référentiel doit être répercutée dans les 4.
+const TRANCHES = {'00':'0 sal.','01':'1-2 sal.','02':'3-5 sal.','03':'6-9 sal.','11':'10-19 sal.','12':'20-49 sal.','21':'50-99 sal.','22':'100-199 sal.','31':'200-249 sal.','32':'250-499 sal.','41':'500-999 sal.','42':'1 000-1 999 sal.','51':'2 000-4 999 sal.','52':'5 000-9 999 sal.','53':'10 000+ sal.'};
+const CAT_LABEL = {PME:'PME',ETI:'ETI',GE:'Grande Entreprise'};
+const CAT_BADGE = {PME:'b-pme',ETI:'b-eti',GE:'b-ge'};
+
+// CA estimé par tranche d'effectif (plus précis que la seule catégorie PME/ETI/GE)
+const TRANCHE_REVENUE = {
+  '00':'< 0,5 M€',  '01':'< 1 M€',       '02':'1 – 2 M€',
+  '03':'2 – 5 M€',  '11':'5 – 15 M€',    '12':'10 – 30 M€',
+  '21':'20 – 60 M€','22':'40 – 100 M€',  '31':'60 – 150 M€',
+  '32':'100 – 300 M€','41':'200 – 600 M€','42':'400 M€ – 1 Md€',
+  '51':'700 M€ – 2 Mds€','52':'1,5 – 5 Mds€','53':'> 4 Mds€',
+};
+
+// ── SECTEUR PAR CODE NAF ──────────────────────────────────────────────────────
+function nafToSector(code){
+  if(!code) return '';
+  const n=parseInt((code+'').substring(0,2))||0;
+  if(n>=1&&n<=3)   return 'Agriculture';
+  if(n>=10&&n<=12) return 'Agroalimentaire';
+  if(n>=13&&n<=33) return 'Industrie manufacturière';
+  if(n>=41&&n<=43) return 'Construction';
+  if(n>=45&&n<=47) return 'Commerce';
+  if(n>=49&&n<=53) return 'Transport & Logistique';
+  if(n>=55&&n<=56) return 'Hôtellerie / Restauration';
+  if(n>=58&&n<=63) return 'Info / Communication';
+  if(n>=64&&n<=66) return 'Finance';
+  if(n>=69&&n<=75) return 'Conseil / Expertise';
+  if(n>=77&&n<=82) return 'Services entreprises';
+  if(n===84)        return 'Secteur public';
+  if(n===85)        return 'Enseignement';
+  if(n>=86&&n<=88) return 'Santé / Social';
+  return 'Autre';
+}
+
+const SECTOR_NAF_FILTER = {
+  all: ()=>true,
+  industrie:   c=>{ const n=parseInt((c||'').substring(0,2)); return n>=10&&n<=33; },
+  agro:        c=>{ const n=parseInt((c||'').substring(0,2)); return n>=10&&n<=12; },
+  logistique:  c=>{ const n=parseInt((c||'').substring(0,2)); return n>=49&&n<=53; },
+  commerce:    c=>{ const n=parseInt((c||'').substring(0,2)); return n>=45&&n<=47; },
+  aero_defense:c=>{ const n=parseInt((c||'').substring(0,2)); return n===25||n===30; },
+  construction:c=>{ const n=parseInt((c||'').substring(0,2)); return n>=41&&n<=43; },
+};
+
+// ── PAPPERS API ───────────────────────────────────────────────────────────────
+// Clé privée — ne pas diffuser l'APK publiquement
+const PAPPERS_KEY = '286c0855c53e4439c777c0fac0e33eeb071a6b6c27774338';
+const PAPPERS_CACHE_KEY = 'pappers_v1';
+const PAPPERS_TTL = 30 * 24 * 60 * 60 * 1000; // 30 jours
+
+function getPappersCache(){ try{return JSON.parse(localStorage.getItem(PAPPERS_CACHE_KEY)||'{}')}catch{return{}} }
+function setPappersCache(c){ try{localStorage.setItem(PAPPERS_CACHE_KEY,JSON.stringify(c))}catch{} }
+
+function formatEuros(n){
+  if(!n||n===0) return null;
+  if(n>=1e9) return (n/1e9).toFixed(1).replace('.',',')+' Md€';
+  if(n>=1e6) return Math.round(n/1e6)+' M€';
+  if(n>=1e3) return Math.round(n/1e3)+' K€';
+  return n+' €';
+}
+
+async function enrichWithPappers(sirens){
+  const cache=getPappersCache();
+  const now=Date.now();
+
+  // Appliquer immédiatement les données déjà en cache
+  sirens.forEach(s=>{
+    const e=cache[s];
+    if(e&&e.ca) updateCardCA(s,e);
+  });
+
+  // Identifier ceux à (re)fetcher : absents ou expirés
+  const toFetch=sirens.filter(s=>!cache[s]||(now-cache[s].ts)>PAPPERS_TTL);
+  if(!toFetch.length) return;
+
+  // Appels par lots de 5 pour ne pas saturer
+  for(let i=0;i<toFetch.length;i+=5){
+    await Promise.all(toFetch.slice(i,i+5).map(async siren=>{
+      try{
+        const res=await fetch(
+          `https://api.pappers.fr/v2/entreprise?siren=${siren}&api_token=${PAPPERS_KEY}`,
+          {headers:{Accept:'application/json'}}
+        );
+        if(!res.ok) return;
+        const d=await res.json();
+        const finances=d.finances||[];
+        const last=finances[0]; // Plus récent en premier
+        const entry={
+          ts:now,
+          ca: last?.chiffre_affaires||null,
+          resultat: last?.resultat||null,
+          annee: last?.annee||null,
+          nom: d.nom_entreprise||null,
+        };
+        cache[siren]=entry;
+        if(entry.ca) updateCardCA(siren,entry);
+      } catch{}
+    }));
+  }
+  setPappersCache(cache);
+}
+
+// Seuil auto-enrichissement : ETI, GE, ou tranche ≥ 100 salariés (CA estimé > ~40M€)
+const LARGE_TRANCHES = new Set(['22','31','32','41','42','51','52','53']);
+function isLargeCompany(l){
+  return l.categorie==='GE' || l.categorie==='ETI' || LARGE_TRANCHES.has(l.trancheCode);
+}
+
+// Enrichissement d'une seule entreprise à la demande (petites sociétés)
+async function enrichOneSiren(siren){
+  const btn=document.querySelector(`[data-siren="${siren}"] .pappers-btn`);
+  if(btn){ btn.disabled=true; btn.textContent='⏳ Vérification…'; }
+  const cache=getPappersCache();
+  try{
+    const res=await fetch(
+      `https://api.pappers.fr/v2/entreprise?siren=${siren}&api_token=${PAPPERS_KEY}`,
+      {headers:{Accept:'application/json'}}
+    );
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const d=await res.json();
+    const last=(d.finances||[])[0];
+    const entry={ts:Date.now(),ca:last?.chiffre_affaires||null,resultat:last?.resultat||null,annee:last?.annee||null};
+    cache[siren]=entry;
+    setPappersCache(cache);
+    updateCardCA(siren,entry);
+    if(btn) btn.style.display='none';
+  } catch(e){
+    if(btn){ btn.disabled=false; btn.textContent='⚠️ Réessayer'; }
+  }
+}
+
+function updateCardCA(siren,entry){
+  const card=document.querySelector(`[data-siren="${siren}"]`);
+  if(!card) return;
+  const caVal=card.querySelector('.ca-value');
+  const caLbl=card.querySelector('.ca-label');
+  const caRow=card.querySelector('.ca-row');
+  const caFormatted=formatEuros(entry.ca);
+  if(caVal&&caFormatted){
+    caVal.textContent=caFormatted;
+    if(caLbl) caLbl.textContent=`CA ${entry.annee||''} ✅`;
+    if(caRow) caRow.classList.add('ca-real');
+  }
+  // Afficher le résultat net si disponible
+  const resRow=card.querySelector('.res-row');
+  const resVal=card.querySelector('.res-value');
+  if(resVal&&entry.resultat){
+    resVal.textContent=formatEuros(entry.resultat);
+    if(resRow) resRow.style.display='flex';
+  }
+  // Mettre à jour la note de bas de section
+  const note=card.querySelector('.pappers-note');
+  if(note) note.textContent=entry.ca
+    ?`✅ CA confirmé par Pappers (comptes déposés ${entry.annee||''})`
+    :`⚠️ Comptes non déposés publiquement — estimation INSEE`;
+}
+
+// ── BOAMP MOTS-CLÉS ───────────────────────────────────────────────────────────
+const BOAMP_KW = {
+  all:'impression traçabilité étiquette terminal scanner',
+  etiquetage:'étiquette applicateur pose automatique',
+  etiquettes:'étiquettes autocollantes consommables thermiques',
+  tracabilite:'traçabilité code-barres GS1 identification',
+  rfid:'RFID radiofréquence identification',
+  tto:'marquage impression thermique conditionnement',
+  mdm:'terminaux mobiles gestion parc',
+  video:'vidéosurveillance caméra contrôle',
+  terminaux:'terminaux mobiles scanners portables',
+  imprimantes:'imprimantes thermiques réseau',
+};
+
+// ── ÉTAT ──────────────────────────────────────────────────────────────────────
+let allLeads=[], currentTab='all', showHidden=false, currentMode='dept';
+let selectedRadius=25, userLat=null, userLon=null, userDeptCode=null;
+let countDebounceTimer=null;
+const LC_KEY='brdr_v4';
+
+function getLC(){try{return JSON.parse(localStorage.getItem(LC_KEY)||'{}')}catch{return{}}}
+function setLC(id,st){const lc=getLC();if(st===null)delete lc[id];else lc[id]=st;localStorage.setItem(LC_KEY,JSON.stringify(lc))}
+function getLCState(id){return getLC()[id]||null}
+function leadId(l){const s=((l.siren||l.name||'')+(l.city||'')).replace(/\W/g,'').toLowerCase();let h=0;for(let i=0;i<s.length;i++){h=((h<<5)-h)+s.charCodeAt(i);h|=0;}return 'l'+Math.abs(h).toString(36);}
+
+// ── MODE ──────────────────────────────────────────────────────────────────────
+function setMode(m){
+  currentMode=m;
+  document.querySelectorAll('.mode-tab').forEach((t,i)=>t.classList.toggle('active',['dept','geo','boamp'][i]===m));
+  document.getElementById('pane-dept').style.display=m==='dept'?'':'none';
+  document.getElementById('pane-geo').style.display=m==='geo'?'':'none';
+  document.getElementById('pane-boamp').style.display=m==='boamp'?'':'none';
+  reset();
+}
+
+function reset(){
+  allLeads=[];currentTab='all';showHidden=false;
+  document.getElementById('leadsList').innerHTML='';
+  document.getElementById('statsGrid').style.display='none';
+  document.getElementById('tabsRow').style.display='none';
+  document.getElementById('sourceInfo').style.display='none';
+  document.getElementById('hiddenBar').style.display='none';
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',i===0));
+}
+
+// ── FILTRE DÉPARTEMENT ────────────────────────────────────────────────────────
+function onRegionChange(){
+  const r=document.getElementById('selRegion').value;
+  const sel=document.getElementById('selDept');
+  sel.innerHTML='<option value="">Tous les départements</option>';
+  if(r!=='all'&&DEPTS[r]){
+    DEPTS[r].forEach(d=>{const o=document.createElement('option');o.value=d.c;o.textContent=d.c+' – '+d.n;sel.appendChild(o);});
+    sel.disabled=false;
+  } else {
+    sel.innerHTML='<option value="">Sélectionner une région d\'abord</option>';
+    sel.disabled=true;
+  }
+  updateFilterState('dept');
+}
+
+// ── RAYON ────────────────────────────────────────────────────────────────────
+function setRadius(r,el){
+  selectedRadius=r;
+  document.querySelectorAll('.radius-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── PROGRESS ──────────────────────────────────────────────────────────────────
+function animateProgress(steps){
+  return new Promise(resolve=>{
+    let i=0;
+    const iv=setInterval(()=>{
+      if(i<steps.length){
+        document.getElementById('progLabel').textContent=steps[i].l||steps[i];
+        document.getElementById('progSub').textContent=steps[i].s||'';
+        document.getElementById('progFill').style.width=((i+1)/steps.length*100)+'%';
+        i++;
+      } else {clearInterval(iv);resolve();}
+    },800);
+  });
+}
+
+function showProgress(){document.getElementById('progressWrap').style.display='block';document.getElementById('progFill').style.width='0%';}
+function hideProgress(){document.getElementById('progressWrap').style.display='none';}
+function setProgress(label,pct,sub=''){
+  document.getElementById('progLabel').textContent=label;
+  document.getElementById('progFill').style.width=Math.min(pct,99)+'%';
+  document.getElementById('progSub').textContent=sub;
+}
+
+// Fetch toutes les pages d'un résultat API (cap 40 pages = 1000 résultats)
+async function fetchAllPages(dept,size,sector,nameQuery,onProgress){
+  const b1=await fetchAnnuaire(dept,size,sector,1,nameQuery);
+  const total=b1.total_results||0;
+  let all=b1.results||[];
+  const totalPages=Math.min(Math.ceil(total/25),40);
+  if(onProgress) onProgress(1,totalPages,all.length,total);
+  if(totalPages<=1) return {results:all,total,truncated:false};
+
+  const remaining=Array.from({length:totalPages-1},(_,i)=>i+2);
+  for(let i=0;i<remaining.length;i+=5){
+    const batch=remaining.slice(i,i+5);
+    const responses=await Promise.all(
+      batch.map(pg=>fetchAnnuaire(dept,size,sector,pg,nameQuery).catch(()=>({results:[]})))
+    );
+    responses.forEach(r=>all.push(...(r.results||[])));
+    if(onProgress) onProgress(batch[batch.length-1],totalPages,all.length,total);
+  }
+  return {results:all,total,truncated:total>1000};
+}
+
+// ── ANNUAIRE API ──────────────────────────────────────────────────────────────
+// Sections NAF (A-U) pour filtrage serveur — évite le tri client sur 50 résultats seulement
+const SECTOR_SECTION = {
+  industrie:   'C',  // Industrie manufacturière (NAF 10-33)
+  agro:        'C',  // Sous-ensemble C (NAF 10-12), affinage client-side ensuite
+  logistique:  'H',  // Transport et entreposage (NAF 49-53)
+  commerce:    'G',  // Commerce (NAF 45-47)
+  aero_defense:'C',  // Sous-ensemble C (NAF 25, 30)
+  construction:'F',  // Construction (NAF 41-43)
+};
+
+async function fetchAnnuaire(dept, size, sector, page=1, nameQuery=''){
+  const p=new URLSearchParams({per_page:25, page, est_association:false});
+  if(dept) p.set('departement', dept);
+  // ETI et GE : filtre API direct. pme_50/pme_100/eti_ge : filtre client-side sur tranches
+  if(size==='ETI'||size==='GE') p.set('categorie_entreprise', size);
+  if(nameQuery.trim()){
+    p.set('q', nameQuery.trim());
+  } else {
+    const section=SECTOR_SECTION[sector];
+    if(section) p.set('section_activite_principale', section);
+  }
+  const res=await fetch(ANNUAIRE_API+'?'+p, {headers:{Accept:'application/json'}});
+  if(!res.ok) throw new Error('Annuaire HTTP '+res.status);
+  return await res.json();
+}
+
+// ── FILTRES EXCLUSION (associations, collectivités, boutiques, administration) ─
+// Codes NAF à exclure totalement (admin publique, politique, ménages, international)
+const EXCLUDED_NAF = new Set(['84','85','86','87','88','90','91','92','93','94','95','96','97','98','99']);
+
+// Préfixes de catégorie juridique INSEE à exclure :
+// 7xxx = associations / syndicats / fondations
+// 8xxx = établissements publics / collectivités territoriales (mairies) / sécu sociale
+// 9xxx = partis politiques / divers
+const EXCLUDED_LEGAL_PREFIXES = ['7','8','9'];
+
+// Tranches exclues définitivement : 0–19 sal.
+const EXCLUDED_TINY = new Set(['00','01','02','03','11']);
+
+// Toggle tranche 12 (20-49 sal.) — exclue par défaut, persisté en localStorage
+let showTranche12 = localStorage.getItem('showTranche12') === 'true';
+
+function toggleTranche12(){
+  showTranche12 = !showTranche12;
+  localStorage.setItem('showTranche12', showTranche12);
+  document.querySelectorAll('.t12-pill').forEach(el=>{
+    el.textContent = showTranche12 ? 'ON' : 'OFF';
+    el.className = 'toggle-pill t12-pill ' + (showTranche12 ? 'on' : 'off');
+  });
+}
+
+function isUnwanted(r){
+  const s=r.siege||{};
+  const legalForm=String(r.categorie_juridique||r.nature_juridique||r.unite_legale?.categorie_juridique||'');
+  if(legalForm && EXCLUDED_LEGAL_PREFIXES.some(p=>legalForm.startsWith(p))) return true;
+  const nafPrefix=(s.activite_principale||r.activite_principale||'').substring(0,2);
+  if(nafPrefix && EXCLUDED_NAF.has(nafPrefix)) return true;
+  const tranche=r.tranche_effectif_salarie||'';
+  if(EXCLUDED_TINY.has(tranche)) return true;
+  // Tranche 12 (20-49 sal.) exclue sauf si toggle activé
+  if(tranche==='12' && !showTranche12) return true;
+  return false;
+}
+
+function parseAnnuaireResult(r, distance, filterDept){
+  const s=r.siege||{};
+  const siegeDept=s.departement||'';
+
+  // Déterminer si le siège est dans le département recherché
+  const hasSiege = !filterDept || siegeDept === filterDept;
+
+  // Si le siège est ailleurs, chercher un établissement local dans matching_etablissements
+  const matchingEtabs=r.matching_etablissements||[];
+  const localEtab = !hasSiege && filterDept
+    ? matchingEtabs.find(e=>(e.departement||'')=== filterDept || (e.code_postal||'').startsWith(filterDept))
+    : null;
+
+  // Afficher l'adresse locale (établissement) si le siège est hors département
+  const display = localEtab || s;
+  const nafCode=display.activite_principale||s.activite_principale||r.activite_principale||'';
+  const nafLabel=display.libelle_activite_principale||s.libelle_activite_principale||'';
+  const initials=(r.nom_complet||'??').split(/[\s\-]+/).filter(Boolean).map(w=>w[0]||'').slice(0,2).join('').toUpperCase()||'??';
+  const cat=r.categorie_entreprise||'';
+  const tranche=r.tranche_effectif_salarie||'';
+  const addr=[display.adresse,display.code_postal,display.commune].filter(Boolean).join(' ');
+  const city=(display.commune||'').replace(/\b\w/g,c=>c.toUpperCase());
+
+  return {
+    type:'company',
+    siren:r.siren||'',
+    name:r.nom_complet||'Entreprise',
+    initials,
+    city,
+    dept:siegeDept,
+    address:addr,
+    nafCode,
+    nafLabel:nafLabel||nafToSector(nafCode),
+    sector:nafToSector(nafCode),
+    categorie:cat,
+    trancheCode: tranche,
+    tranche: TRANCHES[tranche]||tranche||'N/R',
+    lat:parseFloat(display.latitude||s.latitude)||null,
+    lon:parseFloat(display.longitude||s.longitude)||null,
+    distance: distance!=null ? Math.round(distance*10)/10 : null,
+    source:'annuaire',
+    hasSiege,                          // true = siège dans le dept
+    siegeVille: (s.commune||'').replace(/\b\w/g,c=>c.toUpperCase()),
+    siegeDept,
+  };
+}
+
+// ── GÉOLOCALISATION ───────────────────────────────────────────────────────────
+function haversine(la1,lo1,la2,lo2){
+  const R=6371,dLa=(la2-la1)*Math.PI/180,dLo=(lo2-lo1)*Math.PI/180;
+  const a=Math.sin(dLa/2)**2+Math.cos(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.sin(dLo/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+
+function getPosition(){
+  return new Promise((res,rej)=>navigator.geolocation
+    ?navigator.geolocation.getCurrentPosition(res,rej,{enableHighAccuracy:false,timeout:12000,maximumAge:300000})
+    :rej(new Error('Géolocalisation non supportée')));
+}
+
+async function getDeptFromCoords(lat,lon){
+  const r=await fetch(`${GEO_API}?lat=${lat}&lon=${lon}&limit=1`);
+  const d=await r.json();
+  if(!d.features||!d.features.length) throw new Error('Géocodage inverse échoué');
+  const p=d.features[0].properties;
+  const cp=p.postcode||p.citycode||'';
+  const deptCode=cp.length>=2?cp.substring(0,2):'';
+  return {deptCode, city:p.city||p.name||'', context:p.context||''};
+}
+
+// ── CALLBACK ANDROID (permission accordée après coup) ─────────────────────────
+function onLocationPermissionGranted(){
+  // Rappel automatique si l'user avait cliqué chercher avant l'accord
+}
+
+// ── BOAMP API ─────────────────────────────────────────────────────────────────
+async function fetchBOAMP(keywords,deptCode){
+  const p=new URLSearchParams({q:keywords,limit:20,order_by:'date_publication desc',
+    select:'objet,denomination_pa,lieu_execution,code_departement,date_limite_remise_offres,valeur_estimee_ht,organisme'});
+  if(deptCode) p.append('refine','code_departement:"'+deptCode+'"');
+  const r=await fetch(BOAMP_API+'?'+p,{headers:{Accept:'application/json'}});
+  if(!r.ok) throw new Error('BOAMP '+r.status);
+  const d=await r.json();
+  return (d.results||d.records||[]).map(parseBOAMPRecord).filter(Boolean);
+}
+
+function parseBOAMPRecord(rec){
+  const f=rec.fields||rec;
+  const objet=f.objet||f.libelle||'';
+  if(!objet) return null;
+  const name=f.denomination_pa||f.denominationpouvoiradjudicateur||
+              (f.organisme&&(f.organisme.nom||f.organisme))||'Organisme Public';
+  const city=f.lieu_execution||f.lieuexecution||'';
+  const deadline=f.date_limite_remise_offres||'';
+  const valeur=parseFloat(f.valeur_estimee_ht||0);
+  const deadlineStr=deadline?new Date(deadline).toLocaleDateString('fr-FR'):'N/A';
+  const valeurStr=valeur>0?valeur.toLocaleString('fr-FR')+'  €':'Non communiquée';
+  const initials=(name.match(/\b[A-ZÀÉÈÊÎÔÙ]/g)||['?','?']).slice(0,2).join('');
+  return{type:'boamp',siren:'',name:name.length>55?name.substring(0,55)+'…':name,initials,city,
+    address:city,nafCode:'',nafLabel:'Marché Public',sector:'Marché Public',categorie:'',tranche:'',
+    lat:null,lon:null,distance:null,source:'boamp',
+    objet:objet.length>300?objet.substring(0,300)+'…':objet,
+    deadline:deadlineStr,valeur:valeurStr};
+}
+
+// ── FILTRE TAILLE CLIENT-SIDE (tranches précises pour PME) ───────────────────
+const SIZE_TRANCHE_SETS = {
+  pme_50:  new Set(['21']),                          // 50–99 sal.
+  pme_100: new Set(['22','31']),                     // 100–249 sal.
+  eti_ge:  new Set(['32','41','42','51','52','53']), // 250+ sal.
+};
+function applySizeFilter(leads, size){
+  const allowed = SIZE_TRANCHE_SETS[size];
+  if(!allowed) return leads; // ETI/GE/all déjà filtrés par API ou pas de filtre
+  return leads.filter(l=>allowed.has(l.trancheCode));
+}
+
+// ── FILTRE SECTEUR (client-side) ──────────────────────────────────────────────
+function applySectorFilter(leads, sectorKey){
+  if(sectorKey==='all') return leads;
+  const fn=SECTOR_NAF_FILTER[sectorKey];
+  if(!fn) return leads;
+  return leads.filter(l=>fn(l.nafCode));
+}
+
+// ── GESTION ÉTAT FILTRES + COMPTEUR LIVE ─────────────────────────────────────
+function getFilterIds(mode){
+  const d=mode==='dept';
+  return {
+    sector: d?'selSectorDept':'selSectorGeo',
+    size:   d?'selSizeDept':'selSizeGeo',
+    name:   d?'searchNameDept':'searchNameGeo',
+    btn:    d?'btnDept':'btnGeo',
+    count:  d?'countDept':'countGeo',
+    hint:   d?'hintDept':'hintGeo',
+  };
+}
+
+function updateFilterState(mode){
+  const ids=getFilterIds(mode);
+  const sector=document.getElementById(ids.sector).value;
+  const size=document.getElementById(ids.size).value;
+  const name=(document.getElementById(ids.name).value||'').trim();
+  const noFilter=sector==='all'&&size==='all'&&!name;
+
+  const btn=document.getElementById(ids.btn);
+  if(btn) btn.disabled=noFilter;
+  document.getElementById(ids.hint).style.display=noFilter?'block':'none';
+  document.getElementById(ids.count).style.display='none';
+
+  if(!noFilter) scheduleCount(mode);
+}
+
+function scheduleCount(mode){
+  clearTimeout(countDebounceTimer);
+  countDebounceTimer=setTimeout(()=>fetchPreviewCount(mode),600);
+}
+
+function showCountEl(mode,msg,cls){
+  const el=document.getElementById(getFilterIds(mode).count);
+  el.textContent=msg; el.className='filter-count '+cls; el.style.display=msg?'block':'none';
+}
+
+async function fetchPreviewCount(mode){
+  const ids=getFilterIds(mode);
+  const sector=document.getElementById(ids.sector).value;
+  const size=document.getElementById(ids.size).value;
+  const name=(document.getElementById(ids.name).value||'').trim();
+  const dept=mode==='dept'
+    ?document.getElementById('selDept').value
+    :userDeptCode;
+
+  if(!dept){
+    showCountEl(mode,'📍 Géolocalisez-vous pour estimer les résultats','info');
+    return;
+  }
+  if(sector==='all'&&size==='all'&&!name) return;
+
+  showCountEl(mode,'⏳ Estimation en cours…','info');
+  try{
+    const b=await fetchAnnuaire(dept,size,sector,1,name);
+    const total=b.total_results||0;
+    const pages=Math.min(Math.ceil(total/25),40);
+    if(total===0){
+      showCountEl(mode,'0 résultat — modifiez les filtres','warn');
+    } else if(total<=100){
+      showCountEl(mode,`✅ ~${total} entreprises · ${pages} page${pages>1?'s':''} à charger`,'ok');
+    } else if(total<=500){
+      showCountEl(mode,`📊 ~${total} entreprises · ${pages} pages à charger`,'info');
+    } else if(total<=1000){
+      showCountEl(mode,`⚠️ ~${total} entreprises — chargement long (~${pages} pages)`,'warn');
+    } else {
+      showCountEl(mode,`⛔ ~${total.toLocaleString('fr')} résultats — affinez les filtres (cap 1000)`,'danger');
+    }
+  } catch(e){
+    showCountEl(mode,'','');
+  }
+}
+
+// ── RECHERCHE DÉPARTEMENT ─────────────────────────────────────────────────────
+async function runDeptSearch(){
+  const dept=document.getElementById('selDept').value;
+  const sector=document.getElementById('selSectorDept').value;
+  const size=document.getElementById('selSizeDept').value;
+  const nameQuery=document.getElementById('searchNameDept').value.trim();
+  if(!dept){alert('Sélectionnez un département.');return;}
+  if(!nameQuery && sector==='all' && size==='all'){
+    alert('Sélectionnez au moins un secteur ou une taille pour limiter les résultats.');
+    return;
+  }
+  reset(); showProgress();
+  setProgress(nameQuery?`Recherche "${nameQuery}"…`:'Connexion à l\'Annuaire…',5,'data.gouv.fr');
+  try{
+    const {results:rawAll,total,truncated}=await fetchAllPages(dept,size,sector,nameQuery,
+      (page,totalPages,loaded,tot)=>setProgress(
+        'Chargement des entreprises…',
+        5+Math.round(page/totalPages*88),
+        `${loaded} / ${tot} — page ${page}/${totalPages}`
+      )
+    );
+    setProgress('Mise en forme…',97,'');
+    const filtered=nameQuery?rawAll:rawAll.filter(r=>!isUnwanted(r));
+    let leads=filtered.map(r=>parseAnnuaireResult(r,null,dept));
+    leads=nameQuery?leads:applySizeFilter(applySectorFilter(leads,sector),size);
+    leads.sort((a,b)=>(b.hasSiege?1:0)-(a.hasSiege?1:0));
+    allLeads=leads;
+    const deptSel=document.getElementById('selDept');
+    const deptLabel=deptSel.options[deptSel.selectedIndex]?.text||dept;
+    const nbSiege=leads.filter(l=>l.hasSiege).length;
+    const nbEtab=leads.length-nbSiege;
+    const truncNote=truncated?` ⚠️ Limité à 1000 sur ${total}`:'';
+    document.getElementById('sourceInfo').innerHTML=
+      `🏢 <b>${leads.length}</b> entreprises — <b>${nbSiege}</b> sièges · <b>${nbEtab}</b> établissements${truncNote} · INSEE/data.gouv.fr`;
+    document.getElementById('sourceInfo').style.display='block';
+    document.getElementById('s2').textContent=deptLabel.split(' – ')[0]||dept;
+  } catch(e){
+    allLeads=[];
+    document.getElementById('sourceInfo').innerHTML='⚠️ Erreur API : '+e.message;
+    document.getElementById('sourceInfo').style.display='block';
+  }
+  hideProgress();renderLeads();
+}
+
+// ── RECHERCHE GÉOLOC ──────────────────────────────────────────────────────────
+async function runGeoSearch(){
+  const sector=document.getElementById('selSectorGeo').value;
+  const size=document.getElementById('selSizeGeo').value;
+  const nameQuery=document.getElementById('searchNameGeo').value.trim();
+  const btn=document.getElementById('btnGeo');
+  btn.disabled=true; btn.textContent='📍 Localisation en cours…';
+  reset(); showProgress();
+  try{
+    setProgress('Récupération de votre position GPS…',5,'');
+    const pos=await getPosition();
+    userLat=pos.coords.latitude; userLon=pos.coords.longitude;
+    setProgress('Identification du département…',12,'api-adresse.data.gouv.fr');
+    const deptInfo=await getDeptFromCoords(userLat,userLon);
+    userDeptCode=deptInfo.deptCode; // Mémorisé pour le compteur en mode géo
+    setProgress('Connexion à l\'Annuaire des Entreprises…',18,'data.gouv.fr');
+
+    const {results:rawAll,total,truncated}=await fetchAllPages(deptInfo.deptCode,size,sector,nameQuery,
+      (page,totalPages,loaded,tot)=>setProgress(
+        'Chargement des entreprises…',
+        18+Math.round(page/totalPages*68),
+        `${loaded} / ${tot} — page ${page}/${totalPages}`
+      )
+    );
+    setProgress('Calcul des distances…',90,`Filtre ${selectedRadius} km`);
+    const filteredGeo=nameQuery?rawAll:rawAll.filter(r=>!isUnwanted(r));
+    let leads=filteredGeo.map(r=>{
+      const lat=parseFloat(r.siege?.latitude)||null;
+      const lon=parseFloat(r.siege?.longitude)||null;
+      const dist=(lat&&lon&&userLat&&userLon)?haversine(userLat,userLon,lat,lon):null;
+      return parseAnnuaireResult(r,dist,deptInfo.deptCode);
+    }).filter(l=>l.distance===null||l.distance<=selectedRadius);
+    leads=nameQuery?leads:applySizeFilter(applySectorFilter(leads,sector),size);
+    leads.sort((a,b)=>{
+      if(a.hasSiege!==b.hasSiege) return b.hasSiege?1:-1;
+      return (a.distance??999)-(b.distance??999);
+    });
+    allLeads=leads;
+    const city=deptInfo.city||'votre position';
+    const truncNote=truncated?` (base de ${total} entreprises, limitée à 1000)`:'';
+    document.getElementById('sourceInfo').innerHTML=
+      `📍 <b>${leads.length}</b> entreprises dans <b>${selectedRadius} km</b> autour de <b>${city}</b>${truncNote}`;
+    document.getElementById('sourceInfo').style.display='block';
+    document.getElementById('s2').textContent=selectedRadius+' km';
+  } catch(e){
+    allLeads=[];
+    const msg=e.message.includes('permission')||e.message.includes('denied')||e.code===1
+      ?'Accès à la localisation refusé. Autorisez la permission dans les paramètres.'
+      :e.message.includes('Annuaire')
+      ?'API Annuaire indisponible. Vérifiez la connexion.'
+      :'Impossible de vous localiser. Vérifiez la connexion et la permission GPS.';
+    document.getElementById('sourceInfo').innerHTML='⚠️ '+msg;
+    document.getElementById('sourceInfo').style.display='block';
+  }
+  hideProgress();renderLeads();
+  btn.disabled=false;btn.textContent='📍 Me géolocaliser & Chercher';
+}
+
+// ── RECHERCHE BOAMP ────────────────────────────────────────────────────────────
+async function runBoampSearch(){
+  const dept=document.getElementById('selDeptBoamp').value;
+  const signal=document.getElementById('selSignalBoamp').value;
+  reset(); showProgress();
+  const STEPS=[
+    {l:'Connexion au BOAMP…',s:'boamp-datadila.opendatasoft.com'},
+    {l:'Recherche des appels d\'offres…',s:'Bulletin Officiel des Marchés Publics'},
+    {l:'Filtrage par thématique…',s:''},
+  ];
+  try{
+    const kw=BOAMP_KW[signal]||BOAMP_KW.all;
+    const [boampLeads]=await Promise.all([fetchBOAMP(kw,dept||null), animateProgress(STEPS)]);
+    allLeads=boampLeads;
+    document.getElementById('sourceInfo').innerHTML=`📋 <b>${boampLeads.length}</b> appel(s) d'offres publics — Source BOAMP officielle`;
+    document.getElementById('sourceInfo').style.display='block';
+    document.getElementById('s2').textContent=dept||'France';
+  } catch(e){
+    allLeads=[];
+    document.getElementById('sourceInfo').innerHTML='⚠️ BOAMP indisponible. Vérifiez la connexion.';
+    document.getElementById('sourceInfo').style.display='block';
+  }
+  hideProgress();renderLeads();
+}
+
+// ── CYCLE DE VIE ──────────────────────────────────────────────────────────────
+function toggleFav(id){setLC(id,getLCState(id)==='fav'?null:'fav');renderLeads();}
+function hideLead(id){setLC(id,'hidden');renderLeads();}
+function restoreLead(id){setLC(id,null);renderLeads();}
+
+function setTab(f,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');currentTab=f;showHidden=false;renderLeads();
+}
+function toggleHidden(){showHidden=!showHidden;renderLeads();}
+
+// ── RENDU ─────────────────────────────────────────────────────────────────────
+function renderLeads(){
+  const lc=getLC();
+  const visible=allLeads.filter(l=>{
+    const st=lc[leadId(l)];
+    if(showHidden) return st==='hidden';
+    if(st==='hidden') return false;
+    if(currentTab==='fav') return st==='fav';
+    return true;
+  });
+
+  const total=allLeads.filter(l=>lc[leadId(l)]!=='hidden').length;
+  const favCount=allLeads.filter(l=>lc[leadId(l)]==='fav').length;
+  const hiddenCount=allLeads.filter(l=>lc[leadId(l)]==='hidden').length;
+  document.getElementById('s1').textContent=total;
+  document.getElementById('s3').textContent=favCount;
+  document.getElementById('statsGrid').style.display='grid';
+  document.getElementById('tabsRow').style.display='flex';
+
+  if(visible.length===0){
+    const msgs={fav:'<div class="empty-state"><div class="icon">⭐</div><div>Aucun favori.<br>Appuyez sur ⭐ pour en ajouter.</div></div>',
+      hidden:'<div class="empty-state"><div class="icon">👁️</div><div>Aucun lead masqué.</div></div>',
+      none:'<div class="empty-state"><div class="icon">🔍</div><div>Aucun résultat.<br>Modifiez les filtres et relancez.</div></div>'};
+    document.getElementById('leadsList').innerHTML=msgs[currentTab==='fav'?'fav':showHidden?'hidden':'none'];
+  } else {
+    document.getElementById('leadsList').innerHTML=visible.map(l=>{
+      const id=leadId(l);const st=lc[id];const isFav=st==='fav';const isHidden=st==='hidden';
+      const isBoamp=l.type==='boamp';
+      const cat=l.categorie;
+      const catBadge=CAT_BADGE[cat]||'b-naf';
+
+      const actionBtns=isHidden
+        ?`<div class="restore-wrap"><button class="restore-btn" onclick="restoreLead('${id}')">↩ Restaurer</button></div>`
+        :`<div class="lead-actions">
+            <div class="act-btn ${isFav?'fav-on':''}" onclick="toggleFav('${id}')" title="${isFav?'Retirer des favoris':'Favori'}">⭐</div>
+            <div class="act-btn" onclick="hideLead('${id}')" title="Masquer">🚫</div>
+          </div>`;
+
+      const cardClass=isBoamp?'boamp-card':isFav?'fav-card':'warm';
+      const initialsClass=isBoamp?'initials-boamp':'initials-company';
+
+      const caEstime = TRANCHE_REVENUE[l.trancheCode] || (cat ? ({PME:'< 50 M€',ETI:'50 M€ – 1,5 Md€',GE:'> 1,5 Md€'}[cat]||'N/C') : 'N/C');
+
+      let infoBlock='';
+      if(!isBoamp){
+        const pappersNote=`<button class="pappers-btn" onclick="enrichOneSiren('${l.siren}')" ${!l.siren?'disabled':''}>📊 Vérifier le CA réel (Pappers)</button>`;
+        infoBlock=`<div class="info-section">
+          <div class="info-row"><span class="info-label">Effectif</span><span class="info-value">${l.tranche||'Non renseigné'}</span></div>
+          <div class="info-row ca-row"><span class="info-label ca-label">CA estimé *</span><span class="info-value big ca-value">${caEstime}</span></div>
+          <div class="info-row res-row" style="display:none"><span class="info-label">Résultat net</span><span class="info-value res-value"></span></div>
+          ${cat?`<div class="info-row"><span class="info-label">Catégorie</span><span class="info-value">${CAT_LABEL[cat]||cat}</span></div>`:''}
+          ${l.nafCode?`<div class="info-row"><span class="info-label">Code NAF</span><span class="info-value">${l.nafCode}</span></div>`:''}
+          ${l.siren?`<div class="info-row"><span class="info-label">SIREN</span><span class="info-value">${l.siren}</span></div>`:''}
+          ${l.address?`<div class="info-row"><span class="info-label">Adresse</span><span class="info-value">${l.address}</span></div>`:''}
+          ${pappersNote}
+        </div>`;
+      } else {
+        infoBlock=`<div class="signal-box"><div class="signal-text">📋 ${l.objet}</div></div>
+          <div class="insight-box"><div class="insight-text">📅 <b>Date limite :</b> ${l.deadline}<br>💶 <b>Valeur estimée :</b> ${l.valeur}</div></div>`;
+      }
+
+      return `<div class="lead-card ${cardClass}" data-siren="${l.siren||''}">
+        <div class="lead-body">
+          <div class="lead-top">
+            <div class="lead-header" style="align-items:center">
+              <div style="min-width:0">
+                <div class="lead-name">${l.name}</div>
+                <div class="lead-meta">${l.nafLabel||l.sector}${l.city?' · '+l.city:''}</div>
+              </div>
+            </div>
+            ${actionBtns}
+          </div>
+          <div class="badges">
+            ${isFav?'<span class="badge b-fav">⭐ Favori</span>':''}
+            ${isBoamp?'<span class="badge b-boamp">📋 BOAMP</span>':''}
+            ${!isBoamp&&l.hasSiege?'<span class="badge b-siege">🏛️ Siège</span>':''}
+            ${!isBoamp&&l.hasSiege===false?`<span class="badge b-etab" title="Siège social : ${l.siegeVille} (${l.siegeDept})">🏭 Établissement</span>`:''}
+            ${cat?`<span class="badge ${catBadge}">${CAT_LABEL[cat]||cat}</span>`:''}
+            ${l.distance!=null?`<span class="badge b-dist">📍 ${l.distance} km</span>`:''}
+            ${l.nafCode?`<span class="badge b-naf">${l.nafCode}</span>`:''}
+          </div>
+          ${infoBlock}
+        </div>
+      </div>`;
+    }).join('');
+
+    // Pas d'enrichissement automatique — bouton manuel sur chaque carte
+  }
+
+  const hbar=document.getElementById('hiddenBar');
+  if(hiddenCount>0){
+    hbar.style.display='block';
+    document.getElementById('hiddenCount').textContent=showHidden
+      ?'↑ Masquer les résultats ignorés'
+      :`👁️ ${hiddenCount} résultat${hiddenCount>1?'s':''} masqué${hiddenCount>1?'s':''}`;
+  } else hbar.style.display='none';
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+// Initialise l'état des boutons selon les valeurs par défaut au chargement
+document.addEventListener('DOMContentLoaded',()=>{
+  updateFilterState('dept');
+  updateFilterState('geo');
+  // Appliquer l'état persisté du toggle tranche 12
+  document.querySelectorAll('.t12-pill').forEach(el=>{
+    el.textContent = showTranche12 ? 'ON' : 'OFF';
+    el.className = 'toggle-pill t12-pill ' + (showTranche12 ? 'on' : 'off');
+  });
+});
+
+// ── EXPORT ────────────────────────────────────────────────────────────────────
+function exportLeads(){
+  const lc=getLC();
+  const list=allLeads.filter(l=>lc[leadId(l)]!=='hidden');
+  const b=list.map(l=>{
+    const fav=lc[leadId(l)]==='fav'?' ⭐':'';
+    if(l.type==='boamp') return `${l.name}${fav}\nMARCHÉ PUBLIC BOAMP\nObjet : ${l.objet}\nVille : ${l.city}\nDate limite : ${l.deadline}\nValeur : ${l.valeur}`;
+    return `${l.name}${fav}\nSIREN : ${l.siren}\nSecteur : ${l.nafLabel} (${l.nafCode})\nEffectif : ${l.tranche}\nCatégorie : ${l.categorie||'N/C'} — CA estimé : ${CAT_REVENUE[l.categorie]||'N/C'}\nAdresse : ${l.address}${l.distance!=null?' — '+l.distance+' km':''}`;
+  }).join('\n\n---\n\n');
+  if(window.AndroidBridge) window.AndroidBridge.sendEmailWithBody('Export Barcodis Radar — '+list.length+' résultats',b);
+}
+</script>
+</body>
+</html>

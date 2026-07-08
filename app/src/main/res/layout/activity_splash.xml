@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:background="@color/barcodis_blue"
+    android:padding="40dp">
+
+    <TextView
+        android:id="@+id/logo_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="B"
+        android:textSize="64sp"
+        android:textColor="#FFFFFF"
+        android:fontFamily="sans-serif-light"
+        android:layout_marginBottom="8dp"/>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="BARCODIS"
+        android:textSize="22sp"
+        android:textColor="#FFFFFF"
+        android:letterSpacing="0.2"
+        android:fontFamily="sans-serif-medium"/>
+
+    <TextView
+        android:id="@+id/tagline"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Radar Leads · AURA &amp; PACA"
+        android:textSize="13sp"
+        android:textColor="#B5D4F4"
+        android:layout_marginTop="12dp"
+        android:alpha="0"/>
+
+    <View
+        android:layout_width="40dp"
+        android:layout_height="2dp"
+        android:background="#B5D4F4"
+        android:layout_marginTop="32dp"
+        android:alpha="0.5"/>
+
+</LinearLayout>

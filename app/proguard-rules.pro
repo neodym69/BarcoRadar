@@ -1,0 +1,2 @@
+-keep class com.barcodis.radar.MainActivity$AndroidBridge { *; }
+-keepattributes JavascriptInterface

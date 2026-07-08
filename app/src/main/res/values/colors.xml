@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="barcodis_blue">#185FA5</color>
+    <color name="barcodis_blue_dark">#0C447C</color>
+    <color name="barcodis_blue_light">#E6F1FB</color>
+    <color name="background">#FAFAF9</color>
+    <color name="text_primary">#1A1A18</color>
+    <color name="text_secondary">#5F5E5A</color>
+    <color name="hot_red">#E24B4A</color>
+    <color name="warm_amber">#EF9F27</color>
+    <color name="success_green">#1D9E75</color>
+    <color name="purple">#7F77DD</color>
+</resources>

@@ -1,0 +1,88 @@
+# BarcodisApp — Barcodis Radar
+
+App Android interne (WebView) pour la génération de leads commerciaux par les équipes Barcodis / E-Dentic / Up-Trace / Lorge.
+
+## Emplacement canonique du projet
+
+Le projet vit sur Google Drive : `G:\My Drive\Apps\BarcodisRadar_Android_Gradle9\BarcodisApp`.
+Un ancien clone existe sur `E:\Android\BarcodisRadar_Android_Gradle9\BarcodisApp` — considéré abandonné depuis la migration vers Google Drive (les sessions Claude Code de juin 2026 y font référence, mais le code y est en retard d'un pivot majeur, voir Historique).
+
+## ⚠️ Piège de build — l'APK n'est PAS dans `app/build/`
+
+Google Drive recréait des `desktop.ini` en boucle dans `app/build/` et cassait `mergeDebugAssets`. Correctif appliqué : le dossier de build est redirigé hors de Google Drive (`app/build.gradle:45`) :
+
+```groovy
+layout.buildDirectory = file("${System.getProperty('user.home')}/AppData/Local/BarcodisApp/build")
+```
+
+→ **L'APK réel est ici** : `C:\Users\Jojo\AppData\Local\BarcodisApp\build\outputs\apk\debug\app-debug.apk`
+Le dossier `app\build\` resté sur `G:\` contient des résidus périmés d'avant ce correctif — ne jamais se fier à son contenu ou ses timestamps.
+
+## Build
+
+```powershell
+cd "G:\My Drive\Apps\BarcodisRadar_Android_Gradle9\BarcodisApp"
+.\gradlew.bat assembleDebug
+```
+
+Si le message final est `BUILD SUCCESSFUL` mais que l'APK ne semble pas contenir les derniers changements (déjà arrivé), le cache de configuration Gradle peut donner un faux positif sans repackager l'APK. Forcer :
+
+```powershell
+.\gradlew.bat assembleDebug --rerun-tasks --no-configuration-cache
+```
+
+Et vérifier le contenu réel plutôt que le message de sortie : extraire `assets/index.html` du zip APK et y chercher la modification attendue.
+
+## Stack
+
+Java · Android SDK 36 (minSdk 24, target 36) · Gradle 9.5.1 · AGP 8.10 · WebView chargeant `app/src/main/assets/index.html` (~1000 lignes JS/HTML/CSS, aucun framework).
+`MainActivity.java` : bridge natif minimal — `sendEmailWithBody`, `importContact`, `callPhone`, `getDeviceInfo`. Pas de bridge `httpRequest` (l'ancien enrichissement Hunter/Dropcontact/Kaspr basé dessus a été abandonné, voir Historique).
+
+## Architecture (depuis le pivot V4, 2026-07-06)
+
+3 modes dans `index.html`, tous en `fetch()` direct depuis le JS (APIs publiques, pas de clé, CORS ouvert) :
+
+1. **Département** (`runDeptSearch`) — API Recherche d'entreprises (INSEE/data.gouv.fr). Filtre secteur ou taille obligatoire (sinon trop de résultats). Pagination exhaustive jusqu'à 1000 résultats / 40 pages.
+2. **Autour de moi** (`runGeoSearch`) — géolocalisation navigateur + rayon 10/25/50 km (Haversine), même source de données.
+3. **Marchés publics** (`runBoampSearch` / BOAMP) — appels d'offres publics data.gouv.fr, mots-clés par secteur (`BOAMP_KW`).
+
+Données réelles uniquement, aucun signal "IA" inventé : raison sociale, SIREN, adresse, NAF→secteur, tranche d'effectif INSEE, dirigeants/établissement local via `matching_etablissements`. Un bouton manuel **« 📊 Vérifier le CA réel »** (`enrichOneSiren`) appelle Pappers (`api.pappers.fr`) à la demande, par SIREN, avec cache localStorage 30 jours (`pappers_v1`) — volontairement **pas d'auto-enrichissement en masse** : un incident a montré qu'une recherche à 388 résultats aurait épuisé le quota gratuit Pappers en un seul scan.
+
+⚠️ **Clé Pappers en clair dans le JS** (`index.html` ~L375, `PAPPERS_KEY`) → techniquement extractible de l'APK (c'est un zip). Acceptable pour un usage interne restreint aux commerciaux Barcodis ; à revoir si l'APK doit un jour être diffusé plus largement.
+
+## Tranches d'effectif INSEE (référence transversale)
+
+Le code `tranche_effectif_salarie` de l'INSEE est réutilisé indépendamment dans plusieurs constantes du fichier : `TRANCHES` (libellés affichés), `TRANCHE_REVENUE` (CA estimé), `LARGE_TRANCHES`/`isLargeCompany()`, `EXCLUDED_TINY`/`isUnwanted()` (exclut les <20 sal.), et `SIZE_TRANCHE_SETS`/`applySizeFilter()` (filtre PME précis). Table de référence :
+
+| Code | Effectif | Code | Effectif |
+|------|----------|------|----------|
+| 00–03 | 0–9 sal. | 32 | 250–499 |
+| 11 | 10–19 | 41 | 500–999 |
+| 12 | 20–49 | 42 | 1 000–1 999 |
+| 21 | 50–99 | 51 | 2 000–4 999 |
+| 22 | 100–199 | 52 | 5 000–9 999 |
+| 31 | 200–249 | 53 | 10 000+ |
+
+## Filtres taille (`selSizeDept` / `selSizeGeo`)
+
+- `all` → « ≥ 20 sal. » : les <20 sal. sont déjà exclues par `isUnwanted()` (`EXCLUDED_TINY`) ; la tranche 12 (20-49 sal.) reste togglable séparément (`showTranche12`, persisté en localStorage).
+- `pme_50` (50–99), `pme_100` (100–249) → filtre **client-side** (`applySizeFilter`) : l'API Recherche d'entreprises ne sait filtrer que sur `categorie_entreprise` (PME/ETI/GE), pas sur des sous-tranches.
+- `ETI`, `GE` → filtre **API direct** (`categorie_entreprise`).
+- `eti_ge` (250+) → filtre **client-side**, combine les deux catégories API en une seule option UI.
+
+Limitation connue : le compteur d'estimation avant lancement (`estimateCount`) n'applique pas le filtre de taille précis côté API (seuls ETI/GE le sont) — le nombre affiché avant recherche peut surestimer le résultat réel pour `pme_50`/`pme_100`/`eti_ge` (le filtre s'applique ensuite côté client, après chargement). Même limitation déjà acceptée pour le filtre secteur — pas un bug nouveau, juste à garder en tête si l'utilisateur la remonte.
+
+## Historique / pivots majeurs
+
+- **v1.x – v1.5 (juin 2026, ancien projet `E:\...`)** : enrichissement Hunter (découverte contacts par société) + Dropcontact (email) + Kaspr (clé stockée, usage manuel). Nécessitait un bridge natif `httpRequest` dans `MainActivity` pour contourner le CORS avec authentification.
+- **Pivot V4 (2026-07-06, projet actuel `G:\...`)** : refonte complète — retrait des « signaux d'achat » simulés et de tout l'enrichissement Hunter/Dropcontact/Kaspr, intégration BOAMP, recherche département/géoloc paginée exhaustive, cycle de vie favoris ⭐ / masqués 🚫, exclusion des structures indésirables (associations, mairies, NAF administration publique, micro-structures), CA estimé affiné par tranche d'effectif, intégration Pappers en mode manuel uniquement, correctif du dossier de build hors Google Drive.
+
+## Point de situation — 2026-07-08
+
+**Dernière tâche** : filtre « grosses PME » par tranches précises (le filtre générique PME/ETI/GE remontait des milliers de résultats pour la catégorie PME, cap API à 1000 atteint).
+
+- Session du 06/07 interrompue par une limite de crédit **en plein milieu** de l'implémentation : 4 edits déjà appliqués (options UI `selSizeDept`/`selSizeGeo`, `fetchAnnuaire` restreint à ETI/GE côté API, fonction `applySizeFilter` + `SIZE_TRANCHE_SETS` ajoutée) mais **jamais appelée** dans les pipelines de recherche.
+- Repris et terminé le 08/07 : `applySizeFilter` est maintenant câblé dans `runDeptSearch` et `runGeoSearch`, juste après `applySectorFilter`.
+- Build vérifié par extraction du contenu réel de l'APK (pas juste le message `BUILD SUCCESSFUL`, qui avait menti une fois à cause du cache de configuration Gradle) — le changement est bien présent dans `C:\Users\Jojo\AppData\Local\BarcodisApp\build\outputs\apk\debug\app-debug.apk`.
+- **Reste à faire** : test manuel sur mobile par l'utilisateur pour confirmer que les tranches `pme_50` / `pme_100` / `eti_ge` remontent bien les résultats attendus en conditions réelles.
+- Aucun autre bug connu non résolu signalé à cette date.
