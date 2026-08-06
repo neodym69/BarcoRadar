@@ -6,11 +6,13 @@ App Android interne (WebView) pour la génération de leads commerciaux par les 
 
 **Depuis le 2026-08-06, la source de vérité est GitHub** : `neodym69/BarcoRadar` (branche `main`, branche de travail `claude/barcodis-radar-app-i0vuey`). C'est le seul endroit où toutes les modifications convergent.
 
-Le poste de travail en héberge un clone git local, d'où se font les builds. **Ne pas cloner dans `G:\My Drive\...`** : le projet y a vécu jusqu'ici et Google Drive y a causé trois problèmes distincts (voir `app/build.gradle:39-51` — `desktop.ini` recréés en boucle dans `app/build/` et dans `src/`, cassant `mergeDebugAssets`). Un dossier `.git` synchronisé par Drive expose aux mêmes corruptions, sur des fichiers autrement plus critiques. GitHub remplace désormais le rôle de sauvegarde que jouait Drive.
+Le clone de travail sur le poste est **`E:\Android\BarcoRadar`** — `E:\Android` est le répertoire dédié aux applications, sur disque local. C'est de là que se font les builds.
 
-Emplacements historiques, à ne plus utiliser :
-- `G:\My Drive\Apps\BarcodisRadar_Android_Gradle9\BarcodisApp` — source de vérité jusqu'au 2026-08-06, conservée comme archive.
-- `E:\Android\BarcodisRadar_Android_Gradle9\BarcodisApp` — abandonné depuis la migration vers Drive ; le code y est en retard d'un pivot majeur (voir Historique).
+**Ne pas cloner dans `G:\My Drive\...`** : le projet y a vécu jusqu'ici et Google Drive y a causé trois problèmes distincts (voir `app/build.gradle:39-51` — `desktop.ini` recréés en boucle dans `app/build/` et dans `src/`, cassant `mergeDebugAssets`). Un dossier `.git` synchronisé par Drive expose aux mêmes corruptions, sur des fichiers autrement plus critiques. GitHub remplace désormais le rôle de sauvegarde que jouait Drive.
+
+Emplacements historiques, à ne plus utiliser (⚠️ les deux portent le nom `BarcodisApp`, d'où le nom distinct `BarcoRadar` pour le clone actif) :
+- `G:\My Drive\Apps\BarcodisRadar_Android_Gradle9\BarcodisApp` — source de vérité jusqu'au 2026-08-06, conservée comme archive. Code V4, en retard du filtre `NN`.
+- `E:\Android\BarcodisRadar_Android_Gradle9\BarcodisApp` — abandonné depuis la migration vers Drive ; le code y est en retard d'un pivot majeur (voir Historique). Voisin immédiat du clone actif : ne pas confondre.
 
 ## Déploiement
 
@@ -94,7 +96,7 @@ Limitation connue : le compteur d'estimation avant lancement (`estimateCount`) n
 
 **Dernière tâche** : exclusion des sociétés à effectif inconnu (l'app affichait `NN` dans le champ Effectif).
 
-- Le projet est passé sous GitHub (`neodym69/BarcoRadar`), qui devient la source de vérité — voir « Emplacement canonique ». Git installé sur le poste le 06/08 : le flux est désormais `git pull` puis build, via `deploy.ps1`.
+- Le projet est passé sous GitHub (`neodym69/BarcoRadar`), qui devient la source de vérité — voir « Emplacement canonique ». Git installé sur le poste le 06/08 : le flux est désormais `git pull` puis build, via `deploy.ps1`. Clone de travail dans `E:\Android\BarcoRadar`, aux côtés des autres applications.
 - `UNKNOWN_TRANCHES` ajouté et branché dans `isUnwanted()` : les lignes `NN` et sans tranche sont écartées comme les <20 sal. Libellé « N/R » au lieu du code brut pour les cas résiduels (recherche par nom).
 - Logique vérifiée hors ligne (12 cas : `NN`, `nn`, `null`, champ absent, tranches 00/11/12 exclues, 21/22/32/53 conservées) + contrôle de syntaxe du JS complet. **L'API data.gouv.fr est inaccessible depuis l'environnement Claude Code web** (bloquée par la politique réseau) → aucune validation contre des données réelles possible côté agent.
 - **Reste à faire** : rebuild + test sur mobile pour confirmer la disparition des `NN` et vérifier que le volume de résultats reste suffisant (si la baisse est trop forte, le filtre peut être transformé en toggle sur le modèle de `showTranche12`).
