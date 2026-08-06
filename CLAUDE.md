@@ -52,7 +52,7 @@ Données réelles uniquement, aucun signal "IA" inventé : raison sociale, SIREN
 
 ## Tranches d'effectif INSEE (référence transversale)
 
-Le code `tranche_effectif_salarie` de l'INSEE est réutilisé indépendamment dans plusieurs constantes du fichier : `TRANCHES` (libellés affichés), `TRANCHE_REVENUE` (CA estimé), `LARGE_TRANCHES`/`isLargeCompany()`, `EXCLUDED_TINY`/`isUnwanted()` (exclut les <20 sal.), et `SIZE_TRANCHE_SETS`/`applySizeFilter()` (filtre PME précis). Table de référence :
+Le code `tranche_effectif_salarie` de l'INSEE est réutilisé indépendamment dans plusieurs constantes du fichier : `TRANCHES` (libellés affichés), `TRANCHE_REVENUE` (CA estimé), `LARGE_TRANCHES`/`isLargeCompany()`, `EXCLUDED_TINY`/`isUnwanted()` (exclut les <20 sal.), `UNKNOWN_TRANCHES`/`isUnwanted()` (exclut l'effectif inconnu), et `SIZE_TRANCHE_SETS`/`applySizeFilter()` (filtre PME précis). Table de référence :
 
 | Code | Effectif | Code | Effectif |
 |------|----------|------|----------|
@@ -63,9 +63,11 @@ Le code `tranche_effectif_salarie` de l'INSEE est réutilisé indépendamment da
 | 22 | 100–199 | 52 | 5 000–9 999 |
 | 31 | 200–249 | 53 | 10 000+ |
 
+Hors de cette table, l'INSEE renvoie aussi **`NN`** (unité non employeuse) et parfois rien du tout : dans les deux cas l'effectif est inconnu et le seuil « ≥ 20 sal. » invérifiable. `UNKNOWN_TRANCHES = new Set(['NN',''])` les exclut dans `isUnwanted()`, au même titre que les micro-structures. La comparaison est faite en majuscules (`toUpperCase()`) pour ne pas dépendre de la casse renvoyée par l'API. Les rares lignes qui remontent quand même (recherche par nom, qui court-circuite `isUnwanted`) s'affichent « N/R » et non le code brut `NN`.
+
 ## Filtres taille (`selSizeDept` / `selSizeGeo`)
 
-- `all` → « ≥ 20 sal. » : les <20 sal. sont déjà exclues par `isUnwanted()` (`EXCLUDED_TINY`) ; la tranche 12 (20-49 sal.) reste togglable séparément (`showTranche12`, persisté en localStorage).
+- `all` → « ≥ 20 sal. » : les <20 sal. et les effectifs inconnus (`NN`, vide) sont déjà exclus par `isUnwanted()` (`EXCLUDED_TINY`, `UNKNOWN_TRANCHES`) ; la tranche 12 (20-49 sal.) reste togglable séparément (`showTranche12`, persisté en localStorage).
 - `pme_50` (50–99), `pme_100` (100–249) → filtre **client-side** (`applySizeFilter`) : l'API Recherche d'entreprises ne sait filtrer que sur `categorie_entreprise` (PME/ETI/GE), pas sur des sous-tranches.
 - `ETI`, `GE` → filtre **API direct** (`categorie_entreprise`).
 - `eti_ge` (250+) → filtre **client-side**, combine les deux catégories API en une seule option UI.
@@ -77,9 +79,18 @@ Limitation connue : le compteur d'estimation avant lancement (`estimateCount`) n
 - **v1.x – v1.5 (juin 2026, ancien projet `E:\...`)** : enrichissement Hunter (découverte contacts par société) + Dropcontact (email) + Kaspr (clé stockée, usage manuel). Nécessitait un bridge natif `httpRequest` dans `MainActivity` pour contourner le CORS avec authentification.
 - **Pivot V4 (2026-07-06, projet actuel `G:\...`)** : refonte complète — retrait des « signaux d'achat » simulés et de tout l'enrichissement Hunter/Dropcontact/Kaspr, intégration BOAMP, recherche département/géoloc paginée exhaustive, cycle de vie favoris ⭐ / masqués 🚫, exclusion des structures indésirables (associations, mairies, NAF administration publique, micro-structures), CA estimé affiné par tranche d'effectif, intégration Pappers en mode manuel uniquement, correctif du dossier de build hors Google Drive.
 
+## Point de situation — 2026-08-06
+
+**Dernière tâche** : exclusion des sociétés à effectif inconnu (l'app affichait `NN` dans le champ Effectif).
+
+- Le projet est désormais aussi versionné sur GitHub : `neodym69/BarcoRadar`, branche de travail `claude/barcodis-radar-app-i0vuey`, code également sur `main`. **Google Drive reste la source de vérité pour le build** — toute modification faite via GitHub doit être redescendue sur `G:\` avant `gradlew.bat assembleDebug`.
+- `UNKNOWN_TRANCHES` ajouté et branché dans `isUnwanted()` : les lignes `NN` et sans tranche sont écartées comme les <20 sal. Libellé « N/R » au lieu du code brut pour les cas résiduels (recherche par nom).
+- Logique vérifiée hors ligne (12 cas : `NN`, `nn`, `null`, champ absent, tranches 00/11/12 exclues, 21/22/32/53 conservées) + contrôle de syntaxe du JS complet. **L'API data.gouv.fr est inaccessible depuis l'environnement Claude Code web** (bloquée par la politique réseau) → aucune validation contre des données réelles possible côté agent.
+- **Reste à faire** : rebuild + test sur mobile pour confirmer la disparition des `NN` et vérifier que le volume de résultats reste suffisant (si la baisse est trop forte, le filtre peut être transformé en toggle sur le modèle de `showTranche12`).
+
 ## Point de situation — 2026-07-08
 
-**Dernière tâche** : filtre « grosses PME » par tranches précises (le filtre générique PME/ETI/GE remontait des milliers de résultats pour la catégorie PME, cap API à 1000 atteint).
+**Tâche précédente** : filtre « grosses PME » par tranches précises (le filtre générique PME/ETI/GE remontait des milliers de résultats pour la catégorie PME, cap API à 1000 atteint).
 
 - Session du 06/07 interrompue par une limite de crédit **en plein milieu** de l'implémentation : 4 edits déjà appliqués (options UI `selSizeDept`/`selSizeGeo`, `fetchAnnuaire` restreint à ETI/GE côté API, fonction `applySizeFilter` + `SIZE_TRANCHE_SETS` ajoutée) mais **jamais appelée** dans les pipelines de recherche.
 - Repris et terminé le 08/07 : `applySizeFilter` est maintenant câblé dans `runDeptSearch` et `runGeoSearch`, juste après `applySectorFilter`.

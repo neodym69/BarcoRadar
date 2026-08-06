@@ -637,6 +637,10 @@ const EXCLUDED_LEGAL_PREFIXES = ['7','8','9'];
 // Tranches exclues définitivement : 0–19 sal.
 const EXCLUDED_TINY = new Set(['00','01','02','03','11']);
 
+// Effectif inconnu : 'NN' = unité non employeuse INSEE, '' = donnée absente.
+// Le seuil « ≥ 20 sal. » est invérifiable sur ces lignes → exclues comme les micro-structures.
+const UNKNOWN_TRANCHES = new Set(['NN','']);
+
 // Toggle tranche 12 (20-49 sal.) — exclue par défaut, persisté en localStorage
 let showTranche12 = localStorage.getItem('showTranche12') === 'true';
 
@@ -655,7 +659,8 @@ function isUnwanted(r){
   if(legalForm && EXCLUDED_LEGAL_PREFIXES.some(p=>legalForm.startsWith(p))) return true;
   const nafPrefix=(s.activite_principale||r.activite_principale||'').substring(0,2);
   if(nafPrefix && EXCLUDED_NAF.has(nafPrefix)) return true;
-  const tranche=r.tranche_effectif_salarie||'';
+  const tranche=String(r.tranche_effectif_salarie||'').toUpperCase();
+  if(UNKNOWN_TRANCHES.has(tranche)) return true;
   if(EXCLUDED_TINY.has(tranche)) return true;
   // Tranche 12 (20-49 sal.) exclue sauf si toggle activé
   if(tranche==='12' && !showTranche12) return true;
@@ -681,7 +686,7 @@ function parseAnnuaireResult(r, distance, filterDept){
   const nafLabel=display.libelle_activite_principale||s.libelle_activite_principale||'';
   const initials=(r.nom_complet||'??').split(/[\s\-]+/).filter(Boolean).map(w=>w[0]||'').slice(0,2).join('').toUpperCase()||'??';
   const cat=r.categorie_entreprise||'';
-  const tranche=r.tranche_effectif_salarie||'';
+  const tranche=String(r.tranche_effectif_salarie||'').toUpperCase();
   const addr=[display.adresse,display.code_postal,display.commune].filter(Boolean).join(' ');
   const city=(display.commune||'').replace(/\b\w/g,c=>c.toUpperCase());
 
@@ -698,7 +703,7 @@ function parseAnnuaireResult(r, distance, filterDept){
     sector:nafToSector(nafCode),
     categorie:cat,
     trancheCode: tranche,
-    tranche: TRANCHES[tranche]||tranche||'N/R',
+    tranche: TRANCHES[tranche]||(UNKNOWN_TRANCHES.has(tranche)?'N/R':tranche),
     lat:parseFloat(display.latitude||s.latitude)||null,
     lon:parseFloat(display.longitude||s.longitude)||null,
     distance: distance!=null ? Math.round(distance*10)/10 : null,
