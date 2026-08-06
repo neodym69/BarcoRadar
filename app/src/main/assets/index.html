@@ -98,6 +98,7 @@ select:disabled{opacity:.4}
 .ca-row.ca-real .ca-value{color:var(--gn)}
 .pappers-btn{width:100%;margin-top:8px;padding:9px;border-radius:8px;border:1px dashed var(--bb);background:#F8FBFF;color:var(--bb);font-size:11px;font-weight:700;cursor:pointer}
 .pappers-btn:disabled{opacity:.5;cursor:default}
+.news-btn{display:block;width:100%;margin-top:6px;padding:9px;border-radius:8px;border:1px dashed var(--gn);background:#F5FBF8;color:var(--gn);font-size:11px;font-weight:700;text-align:center;text-decoration:none}
 .filter-count{font-size:11px;font-weight:700;text-align:center;padding:8px 12px;border-radius:8px;margin-bottom:10px;display:none}
 .filter-count.ok{background:#E8F5E9;color:#1B5E20}
 .filter-count.info{background:#E3F2FD;color:#0D47A1}
@@ -1101,6 +1102,10 @@ function renderLeads(){
       let infoBlock='';
       if(!isBoamp){
         const pappersNote=`<button class="pappers-btn" onclick="enrichOneSiren('${l.siren}')" ${!l.siren?'disabled':''}>📊 Vérifier le CA réel (Pappers)</button>`;
+        // Lien http : MainActivity.shouldOverrideUrlLoading l'ouvre dans le navigateur
+        // externe. encodeURIComponent met le nom hors d'état de casser l'attribut.
+        const newsUrl=`https://news.google.com/search?q=${encodeURIComponent('"'+l.name+'"')}&hl=fr&gl=FR&ceid=FR:fr`;
+        const newsNote=`<a class="news-btn" href="${newsUrl}">📰 Actualités presse</a>`;
         infoBlock=`<div class="info-section">
           <div class="info-row"><span class="info-label">${aEffectifSite?'Effectif entreprise':'Effectif'}</span><span class="info-value">${l.tranche||'Non renseigné'}${l.trancheAnnee?`<span class="tranche-year">(${l.trancheAnnee})</span>`:''}</span></div>
           ${aEffectifSite?`<div class="info-row"><span class="info-label">Dont ce site</span><span class="info-value">${l.trancheSite}</span></div>`:''}
@@ -1111,6 +1116,7 @@ function renderLeads(){
           ${l.siren?`<div class="info-row"><span class="info-label">SIREN</span><span class="info-value">${l.siren}</span></div>`:''}
           ${l.address?`<div class="info-row"><span class="info-label">Adresse</span><span class="info-value">${l.address}</span></div>`:''}
           ${pappersNote}
+          ${newsNote}
         </div>`;
       } else {
         infoBlock=`<div class="signal-box"><div class="signal-text">📋 ${l.objet}</div></div>
