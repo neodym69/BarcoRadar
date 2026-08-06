@@ -119,6 +119,7 @@ select:disabled{opacity:.4}
 .info-label{font-size:10px;font-weight:700;color:var(--ts);text-transform:uppercase;flex-shrink:0;width:45%}
 .info-value{font-size:12px;font-weight:600;color:var(--tx);text-align:right;flex:1}
 .info-value.big{font-size:14px;font-weight:800;color:var(--bb)}
+.tranche-year{font-size:10px;font-weight:600;color:var(--ts);margin-left:3px}
 .info-note{font-size:9px;color:var(--ts);text-align:center;margin-top:6px;font-style:italic}
 
 /* BOAMP SIGNAL */
@@ -717,6 +718,10 @@ function parseAnnuaireResult(r, distance, filterDept){
   const initials=(r.nom_complet||'??').split(/[\s\-]+/).filter(Boolean).map(w=>w[0]||'').slice(0,2).join('').toUpperCase()||'??';
   const cat=r.categorie_entreprise||'';
   const tranche=String(r.tranche_effectif_salarie||'').toUpperCase();
+  // Année de référence INSEE de l'effectif : souvent absente (null), et en retard
+  // de 2 à 3 ans quand elle est là. Affichée pour que la fraîcheur soit visible.
+  const trancheAnneeBrute=String(r.annee_tranche_effectif_salarie||'');
+  const trancheAnnee=/^\d{4}$/.test(trancheAnneeBrute)?trancheAnneeBrute:'';
   const addr=[display.adresse,display.code_postal,display.commune].filter(Boolean).join(' ');
   const city=(display.commune||'').replace(/\b\w/g,c=>c.toUpperCase());
 
@@ -734,6 +739,7 @@ function parseAnnuaireResult(r, distance, filterDept){
     categorie:cat,
     trancheCode: tranche,
     tranche: TRANCHES[tranche]||(UNKNOWN_TRANCHES.has(tranche)?'N/R':tranche),
+    trancheAnnee,
     lat:parseFloat(display.latitude||s.latitude)||null,
     lon:parseFloat(display.longitude||s.longitude)||null,
     distance: distance!=null ? Math.round(distance*10)/10 : null,
@@ -1083,7 +1089,7 @@ function renderLeads(){
       if(!isBoamp){
         const pappersNote=`<button class="pappers-btn" onclick="enrichOneSiren('${l.siren}')" ${!l.siren?'disabled':''}>📊 Vérifier le CA réel (Pappers)</button>`;
         infoBlock=`<div class="info-section">
-          <div class="info-row"><span class="info-label">Effectif</span><span class="info-value">${l.tranche||'Non renseigné'}</span></div>
+          <div class="info-row"><span class="info-label">Effectif</span><span class="info-value">${l.tranche||'Non renseigné'}${l.trancheAnnee?`<span class="tranche-year">(${l.trancheAnnee})</span>`:''}</span></div>
           <div class="info-row ca-row"><span class="info-label ca-label">CA estimé *</span><span class="info-value big ca-value">${caEstime}</span></div>
           <div class="info-row res-row" style="display:none"><span class="info-label">Résultat net</span><span class="info-value res-value"></span></div>
           ${cat?`<div class="info-row"><span class="info-label">Catégorie</span><span class="info-value">${CAT_LABEL[cat]||cat}</span></div>`:''}
@@ -1153,7 +1159,7 @@ function exportLeads(){
   const b=list.map(l=>{
     const fav=lc[leadId(l)]==='fav'?' ⭐':'';
     if(l.type==='boamp') return `${l.name}${fav}\nMARCHÉ PUBLIC BOAMP\nObjet : ${l.objet}\nVille : ${l.city}\nDate limite : ${l.deadline}\nValeur : ${l.valeur}`;
-    return `${l.name}${fav}\nSIREN : ${l.siren}\nSecteur : ${l.nafLabel} (${l.nafCode})\nEffectif : ${l.tranche}\nCatégorie : ${l.categorie||'N/C'} — CA estimé : ${CAT_REVENUE[l.categorie]||'N/C'}\nAdresse : ${l.address}${l.distance!=null?' — '+l.distance+' km':''}`;
+    return `${l.name}${fav}\nSIREN : ${l.siren}\nSecteur : ${l.nafLabel} (${l.nafCode})\nEffectif : ${l.tranche}${l.trancheAnnee?` (${l.trancheAnnee})`:''}\nCatégorie : ${l.categorie||'N/C'} — CA estimé : ${CAT_REVENUE[l.categorie]||'N/C'}\nAdresse : ${l.address}${l.distance!=null?' — '+l.distance+' km':''}`;
   }).join('\n\n---\n\n');
   if(window.AndroidBridge) window.AndroidBridge.sendEmailWithBody('Export Barcodis Radar — '+list.length+' résultats',b);
 }

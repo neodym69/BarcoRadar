@@ -76,6 +76,12 @@ Le code `tranche_effectif_salarie` de l'INSEE est réutilisé indépendamment da
 | 22 | 100–199 | 52 | 5 000–9 999 |
 | 31 | 200–249 | 53 | 10 000+ |
 
+**Provenance et fraîcheur** : `tranche_effectif_salarie` vient de l'INSEE (SIRENE), alimenté par les déclarations sociales. C'est une tranche, jamais un effectif exact, et la donnée est **en retard de 2 à 3 ans** (relevé 2023 en août 2026). L'API expose l'année de référence dans `annee_tranche_effectif_salarie` — **souvent `null`** — affichée entre parenthèses à côté de l'effectif quand elle existe (`trancheAnnee`, validée par `/^\d{4}$/`).
+
+⚠️ **L'effectif est celui de l'unité légale, pas de l'établissement local** : `parseAnnuaireResult` lit `r.tranche_effectif_salarie` à la racine, alors que l'adresse et le NAF viennent de `display` (l'établissement local quand le siège est hors département). Un site de 15 personnes rattaché à un groupe national affiche donc l'effectif du groupe. Utile pour qualifier le compte, trompeur si on croit lire la taille du site — `hasSiege` permettrait de lever l'ambiguïté à l'affichage. Reste à vérifier si `matching_etablissements[]` porte sa propre tranche : si oui, l'effectif du site local devient affichable.
+
+Le **CA estimé** n'est pas une donnée mais un calcul de l'app (`TRANCHE_REVENUE`), dérivé de la seule tranche d'effectif. Seul le bouton Pappers renvoie un CA réel.
+
 Hors de cette table, l'INSEE renvoie aussi **`NN`** (unité non employeuse) et parfois rien du tout : dans les deux cas l'effectif est inconnu et le seuil « ≥ 20 sal. » invérifiable. `UNKNOWN_TRANCHES = new Set(['NN',''])` les exclut dans `isUnwanted()`, au même titre que les micro-structures. La comparaison est faite en majuscules (`toUpperCase()`) pour ne pas dépendre de la casse renvoyée par l'API. Les rares lignes qui remontent quand même (recherche par nom, qui court-circuite `isUnwanted`) s'affichent « N/R » et non le code brut `NN`.
 
 ## Filtres taille (`selSizeDept` / `selSizeGeo`)
