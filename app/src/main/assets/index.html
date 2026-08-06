@@ -99,6 +99,14 @@ select:disabled{opacity:.4}
 .pappers-btn{width:100%;margin-top:8px;padding:9px;border-radius:8px;border:1px dashed var(--bb);background:#F8FBFF;color:var(--bb);font-size:11px;font-weight:700;cursor:pointer}
 .pappers-btn:disabled{opacity:.5;cursor:default}
 .news-btn{display:block;width:100%;margin-top:6px;padding:9px;border-radius:8px;border:1px dashed var(--gn);background:#F5FBF8;color:var(--gn);font-size:11px;font-weight:700;text-align:center;text-decoration:none}
+.bodacc-btn{width:100%;margin-top:6px;padding:9px;border-radius:8px;border:1px dashed var(--pu);background:var(--pl);color:var(--pu);font-size:11px;font-weight:700;cursor:pointer}
+.bodacc-btn:disabled{opacity:.6;cursor:default}
+.bodacc-list{margin-top:8px;border-top:1px solid var(--br);padding-top:6px}
+.bodacc-item{display:block;padding:6px 8px;margin-top:4px;border-radius:6px;background:var(--pl);color:var(--tx);font-size:11px;line-height:1.45;text-decoration:none;border-left:3px solid var(--pu)}
+.bodacc-item.bodacc-alert{background:#FDF0F0;border-left-color:var(--hr)}
+.bodacc-date{font-weight:800;color:var(--pu)}
+.bodacc-item.bodacc-alert .bodacc-date{color:var(--hr)}
+.bodacc-empty{margin-top:8px;padding:8px;border-radius:6px;background:#F5F5F4;color:var(--ts);font-size:11px;text-align:center}
 .filter-count{font-size:11px;font-weight:700;text-align:center;padding:8px 12px;border-radius:8px;margin-bottom:10px;display:none}
 .filter-count.ok{background:#E8F5E9;color:#1B5E20}
 .filter-count.info{background:#E3F2FD;color:#0D47A1}
@@ -460,6 +468,93 @@ async function enrichOneSiren(siren){
   } catch(e){
     if(btn){ btn.disabled=false; btn.textContent='⚠️ Réessayer'; }
   }
+}
+
+// ── BODACC : annonces légales par SIREN ──────────────────────────────────────
+// Même portail opendatasoft (DILA) que le BOAMP : pas de clé, CORS déjà éprouvé.
+// Le SIREN est dans `registre`, champ multivalué qui contient la forme brute
+// ("752461681") et la forme espacée ("752 461 681").
+const BODACC_API = 'https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/records';
+const BODACC_CACHE_KEY = 'bodacc_v1';
+const BODACC_TTL = 7*24*3600*1000;
+
+function getBodaccCache(){ try{return JSON.parse(localStorage.getItem(BODACC_CACHE_KEY)||'{}')}catch{return{}} }
+function setBodaccCache(c){ try{localStorage.setItem(BODACC_CACHE_KEY,JSON.stringify(c))}catch{} }
+
+// Texte libre venant d'une API externe : échappé avant injection dans la carte.
+function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// Le détail de l'annonce vit dans un champ JSON sérialisé, différent selon le type
+// d'avis (dépôt de comptes, jugement, modification…). On prend le premier libellé
+// parlant : `typeDepot` avant `descriptif`, qui est du juridique verbeux.
+function bodaccDetail(rec){
+  for(const champ of ['jugement','depot','modificationsgenerales','acte','radiationaurcs','divers']){
+    const brut=rec[champ];
+    if(!brut) continue;
+    let o; try{ o=typeof brut==='string'?JSON.parse(brut):brut; }catch{ continue; }
+    if(!o||typeof o!=='object') continue;
+    for(const cle of ['nature','typeDepot','descriptif','complementJugement','libelle']){
+      const v=o[cle];
+      if(typeof v==='string'&&v.trim()){
+        const t=v.trim();
+        return t.length>110?t.slice(0,110)+'…':t;
+      }
+    }
+  }
+  return '';
+}
+
+// Un jugement signale une procédure collective (sauvegarde, redressement,
+// liquidation) : l'information la plus critique avant d'engager une affaire.
+function bodaccAlerte(rec){
+  return !!rec.jugement || /liquidat|redress|sauvegarde|proc[ée]dure/i.test(rec.familleavis_lib||'');
+}
+
+function bodaccDateFr(d){
+  if(!d) return '';
+  const t=new Date(d);
+  return isNaN(t)?String(d):t.toLocaleDateString('fr-FR');
+}
+
+async function fetchBodacc(siren){
+  const btn=document.querySelector(`[data-siren="${siren}"] .bodacc-btn`);
+  if(btn){ btn.disabled=true; btn.textContent='⏳ Consultation du BODACC…'; }
+  try{
+    const p=new URLSearchParams({
+      where:`registre like "${siren}"`,
+      order_by:'dateparution desc',
+      limit:'8',
+    });
+    const res=await fetch(BODACC_API+'?'+p,{headers:{Accept:'application/json'}});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const d=await res.json();
+    const items=(d.results||[]).map(r=>({
+      date:r.dateparution||'',
+      type:r.familleavis_lib||r.typeavis_lib||'Annonce',
+      detail:bodaccDetail(r),
+      alerte:bodaccAlerte(r),
+      url:r.url_complete||'',
+    }));
+    const cache=getBodaccCache();
+    cache[siren]={ts:Date.now(),items};
+    setBodaccCache(cache);
+    renderLeads(); // le rendu relit le cache : l'affichage survit aux changements d'onglet
+  } catch(e){
+    if(btn){ btn.disabled=false; btn.textContent='⚠️ Réessayer (BODACC)'; }
+  }
+}
+
+function bodaccBlockHTML(siren){
+  if(!siren) return '';
+  const e=getBodaccCache()[siren];
+  if(!e || (Date.now()-e.ts)>=BODACC_TTL){
+    return `<button class="bodacc-btn" onclick="fetchBodacc('${siren}')">📰 Annonces légales (BODACC)</button>`;
+  }
+  if(!e.items.length) return `<div class="bodacc-empty">Aucune annonce légale au BODACC</div>`;
+  return `<div class="bodacc-list">${e.items.map(i=>
+    `<a class="bodacc-item${i.alerte?' bodacc-alert':''}" href="${esc(i.url)}">
+       <span class="bodacc-date">${esc(bodaccDateFr(i.date))}</span> ${esc(i.type)}${i.detail?` — ${esc(i.detail)}`:''}
+     </a>`).join('')}</div>`;
 }
 
 function updateCardCA(siren,entry){
@@ -1116,6 +1211,7 @@ function renderLeads(){
           ${l.siren?`<div class="info-row"><span class="info-label">SIREN</span><span class="info-value">${l.siren}</span></div>`:''}
           ${l.address?`<div class="info-row"><span class="info-label">Adresse</span><span class="info-value">${l.address}</span></div>`:''}
           ${pappersNote}
+          ${bodaccBlockHTML(l.siren)}
           ${newsNote}
         </div>`;
       } else {

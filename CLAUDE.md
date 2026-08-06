@@ -63,6 +63,16 @@ Données réelles uniquement, aucun signal "IA" inventé : raison sociale, SIREN
 
 ⚠️ **Clé Pappers en clair dans le JS** (`index.html` ~L375, `PAPPERS_KEY`) → techniquement extractible de l'APK (c'est un zip). Acceptable pour un usage interne restreint aux commerciaux Barcodis ; à revoir si l'APK doit un jour être diffusé plus largement.
 
+## Actualités d'un compte (fiche entreprise)
+
+Deux boutons, de natures différentes :
+
+- **« 📰 Annonces légales (BODACC) »** (`fetchBodacc`) — `bodacc-datadila.opendatasoft.com`, dataset `annonces-commerciales`, **même portail DILA que le BOAMP** donc ni clé ni souci de CORS. Filtre `where=registre like "<siren>"` : le SIREN vit dans `registre`, champ multivalué contenant la forme brute et la forme espacée. Cache localStorage 7 jours (`bodacc_v1`), rendu depuis le cache par `bodaccBlockHTML()` pour survivre aux changements d'onglet.
+  Le détail de l'annonce est dans un champ **JSON sérialisé** dont le nom dépend du type d'avis (`depot`, `jugement`, `modificationsgenerales`, `acte`, `radiationaurcs`, `divers`) — `bodaccDetail()` les parcourt et privilégie `typeDepot`/`nature` sur `descriptif`, ce dernier étant du juridique verbeux. Un `jugement` non nul signale une **procédure collective** : la ligne passe en rouge (`bodacc-alert`), c'est le signal à ne pas manquer avant d'engager une affaire.
+- **« 📰 Actualités presse »** — simple lien Google News sur la raison sociale, ouvert dans le navigateur externe par `shouldOverrideUrlLoading`. Aucun `fetch`, donc rien à maintenir.
+
+⚠️ `esc()` échappe le texte des annonces avant injection : c'est du texte libre venant d'une API externe. C'est le seul endroit du fichier qui échappe — les autres interpolations portent sur des données INSEE structurées.
+
 ## Tranches d'effectif INSEE (référence transversale)
 
 Le code `tranche_effectif_salarie` de l'INSEE est réutilisé indépendamment dans plusieurs constantes du fichier : `TRANCHES` (libellés affichés), `TRANCHE_REVENUE` (CA estimé), `LARGE_TRANCHES`/`isLargeCompany()`, `EXCLUDED_TINY`/`isUnwanted()` (exclut les <20 sal.), `UNKNOWN_TRANCHES`/`isUnwanted()` (exclut l'effectif inconnu), et `SIZE_TRANCHE_SETS`/`applySizeFilter()` (filtre PME précis). Table de référence :
