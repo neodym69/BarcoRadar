@@ -99,7 +99,8 @@ Limitation connue : le compteur d'estimation avant lancement (`estimateCount`) n
 - Le projet est passé sous GitHub (`neodym69/BarcoRadar`), qui devient la source de vérité — voir « Emplacement canonique ». Git installé sur le poste le 06/08 : le flux est désormais `git pull` puis build, via `deploy.ps1`. Clone de travail dans `E:\Android\BarcoRadar`, aux côtés des autres applications.
 - `UNKNOWN_TRANCHES` ajouté et branché dans `isUnwanted()` : les lignes `NN` et sans tranche sont écartées comme les <20 sal. Libellé « N/R » au lieu du code brut pour les cas résiduels (recherche par nom).
 - Logique vérifiée hors ligne (12 cas : `NN`, `nn`, `null`, champ absent, tranches 00/11/12 exclues, 21/22/32/53 conservées) + contrôle de syntaxe du JS complet. **L'API data.gouv.fr est inaccessible depuis l'environnement Claude Code web** (bloquée par la politique réseau) → aucune validation contre des données réelles possible côté agent.
-- **Reste à faire** : rebuild + test sur mobile pour confirmer la disparition des `NN` et vérifier que le volume de résultats reste suffisant (si la baisse est trop forte, le filtre peut être transformé en toggle sur le modèle de `showTranche12`).
+- **Validé sur mobile le 06/08** : les `NN` étaient nombreux mais sans intérêt commercial pour cette activité, et les résultats restants sont cohérents. La baisse de volume est donc acceptable — **pas besoin du toggle** envisagé en repli (sur le modèle de `showTranche12`). Exclusion permanente confirmée.
+- Chaîne de déploiement `E:\Android\BarcoRadar` + `deploy.ps1` éprouvée de bout en bout (pull, génération de `local.properties`, build, vérification SHA256, `adb install`).
 
 ## Point de situation — 2026-07-08
 
