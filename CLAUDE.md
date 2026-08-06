@@ -85,7 +85,11 @@ Hors de cette table, l'INSEE renvoie aussi **`NN`** (unité non employeuse) et p
 - `ETI`, `GE` → filtre **API direct** (`categorie_entreprise`).
 - `eti_ge` (250+) → filtre **client-side**, combine les deux catégories API en une seule option UI.
 
-Limitation connue : le compteur d'estimation avant lancement (`estimateCount`) n'applique pas le filtre de taille précis côté API (seuls ETI/GE le sont) — le nombre affiché avant recherche peut surestimer le résultat réel pour `pme_50`/`pme_100`/`eti_ge` (le filtre s'applique ensuite côté client, après chargement). Même limitation déjà acceptée pour le filtre secteur — pas un bug nouveau, juste à garder en tête si l'utilisateur la remonte.
+**Depuis le 2026-08-06, les tranches sont poussées côté API** (`apiTranchesFor()` → paramètre `tranche_effectif_salarie`, `fetchAnnuaire`). Motif : le plafond de 1000 résultats était consommé par des micro-structures et des `NN` ensuite jetées côté client, si bien que des entreprises valables au-delà du rang 1000 n'étaient jamais chargées. Mesure sur dept 69 / section C : **10 000 → 1 081 résultats**.
+
+`API_TRANCHES` doit rester aligné sur `SIZE_TRANCHE_SETS` : si l'API renvoyait des tranches que `applySizeFilter` rejette, elles seraient chargées pour rien. Les filtres client-side restent en place et **font foi** — le paramètre API est une optimisation du volume, pas la garantie d'exactitude. La recherche par nom n'envoie aucun filtre de tranche, au même titre qu'elle court-circuite `isUnwanted` et `applySizeFilter`.
+
+Effet de bord positif : le compteur d'estimation (`fetchPreviewCount`, nommé `estimateCount` dans les anciennes notes) passant par `fetchAnnuaire`, il reflète désormais le filtre de taille. Il reste optimiste sur le filtre secteur fin (affinage NAF client-side pour `agro`/`aero_defense`). `toggleTranche12()` relance le comptage, le toggle entrant maintenant dans la requête.
 
 ## Historique / pivots majeurs
 
@@ -101,6 +105,9 @@ Limitation connue : le compteur d'estimation avant lancement (`estimateCount`) n
 - Logique vérifiée hors ligne (12 cas : `NN`, `nn`, `null`, champ absent, tranches 00/11/12 exclues, 21/22/32/53 conservées) + contrôle de syntaxe du JS complet. **L'API data.gouv.fr est inaccessible depuis l'environnement Claude Code web** (bloquée par la politique réseau) → aucune validation contre des données réelles possible côté agent.
 - **Validé sur mobile le 06/08** : les `NN` étaient nombreux mais sans intérêt commercial pour cette activité, et les résultats restants sont cohérents. La baisse de volume est donc acceptable — **pas besoin du toggle** envisagé en repli (sur le modèle de `showTranche12`). Exclusion permanente confirmée.
 - Chaîne de déploiement `E:\Android\BarcoRadar` + `deploy.ps1` éprouvée de bout en bout (pull, génération de `local.properties`, build, vérification SHA256, `adb install`).
+- **Tranches poussées côté API** dans la foulée (voir « Filtres taille ») : le filtrage client-side arrivait après le plafond de 1000, donc les `NN` — nombreux — évinçaient des entreprises valables jamais chargées. Paramètre `tranche_effectif_salarie` confirmé par l'utilisateur sur l'API réelle : 10 000 → 1 081 sur dept 69 / section C.
+- `fetchAllPages` : une page en échec réseau était remplacée par un tableau vide en silence (25 entreprises perdues sans trace). Les échecs sont désormais comptés (`failedPages`) et signalés dans le bandeau de résultats.
+- **Reste à faire** : valider sur mobile que les recherches auparavant tronquées (bandeau « ⚠️ Limité à 1000 sur N ») remontent maintenant plus de leads pertinents, et que le compteur d'estimation colle au résultat réel.
 
 ## Point de situation — 2026-07-08
 

@@ -586,15 +586,18 @@ async function fetchAllPages(dept,size,sector,nameQuery,onProgress){
   if(totalPages<=1) return {results:all,total,truncated:false};
 
   const remaining=Array.from({length:totalPages-1},(_,i)=>i+2);
+  let failedPages=0;
   for(let i=0;i<remaining.length;i+=5){
     const batch=remaining.slice(i,i+5);
     const responses=await Promise.all(
-      batch.map(pg=>fetchAnnuaire(dept,size,sector,pg,nameQuery).catch(()=>({results:[]})))
+      // Une page qui échoue ne doit pas faire tomber toute la recherche, mais on
+      // compte les pertes : 25 entreprises disparaissaient auparavant en silence.
+      batch.map(pg=>fetchAnnuaire(dept,size,sector,pg,nameQuery).catch(()=>{failedPages++;return {results:[]};}))
     );
     responses.forEach(r=>all.push(...(r.results||[])));
     if(onProgress) onProgress(batch[batch.length-1],totalPages,all.length,total);
   }
-  return {results:all,total,truncated:total>1000};
+  return {results:all,total,truncated:total>1000,failedPages};
 }
 
 // ── ANNUAIRE API ──────────────────────────────────────────────────────────────
@@ -608,16 +611,40 @@ const SECTOR_SECTION = {
   construction:'F',  // Construction (NAF 41-43)
 };
 
+// Tranches envoyées à l'API selon le filtre taille. Sans ça, les micro-structures et
+// les effectifs inconnus consomment le plafond de 1000 résultats avant même d'être
+// écartés côté client, et des entreprises valables au-delà du rang 1000 ne sont
+// jamais chargées. Mesuré sur dept 69 / section C : 10 000 → 1 081 résultats.
+// Les filtres client-side (isUnwanted, applySizeFilter) restent en place et font foi :
+// ce paramètre est une optimisation du volume chargé, pas la garantie d'exactitude.
+const API_TRANCHES = {
+  pme_50:  ['21'],
+  pme_100: ['22','31'],
+  eti_ge:  ['32','41','42','51','52','53'],
+};
+const TRANCHES_20_PLUS = ['12','21','22','31','32','41','42','51','52','53'];
+
+function apiTranchesFor(size){
+  if(API_TRANCHES[size]) return API_TRANCHES[size];
+  // 'all' = « ≥ 20 sal. » : la tranche 12 (20-49) suit le toggle showTranche12
+  if(size==='all') return showTranche12?TRANCHES_20_PLUS:TRANCHES_20_PLUS.slice(1);
+  return null; // ETI/GE : déjà filtrés par categorie_entreprise
+}
+
 async function fetchAnnuaire(dept, size, sector, page=1, nameQuery=''){
   const p=new URLSearchParams({per_page:25, page, est_association:false});
   if(dept) p.set('departement', dept);
-  // ETI et GE : filtre API direct. pme_50/pme_100/eti_ge : filtre client-side sur tranches
+  // ETI et GE : filtre API direct sur la catégorie
   if(size==='ETI'||size==='GE') p.set('categorie_entreprise', size);
   if(nameQuery.trim()){
+    // Recherche par nom = consultation explicite : aucun filtre taille/secteur,
+    // au même titre que isUnwanted et applySizeFilter qui sont court-circuités.
     p.set('q', nameQuery.trim());
   } else {
     const section=SECTOR_SECTION[sector];
     if(section) p.set('section_activite_principale', section);
+    const tranches=apiTranchesFor(size);
+    if(tranches) p.set('tranche_effectif_salarie', tranches.join(','));
   }
   const res=await fetch(ANNUAIRE_API+'?'+p, {headers:{Accept:'application/json'}});
   if(!res.ok) throw new Error('Annuaire HTTP '+res.status);
@@ -651,6 +678,9 @@ function toggleTranche12(){
     el.textContent = showTranche12 ? 'ON' : 'OFF';
     el.className = 'toggle-pill t12-pill ' + (showTranche12 ? 'on' : 'off');
   });
+  // Le toggle entre désormais dans la requête API (apiTranchesFor) : l'estimation
+  // affichée deviendrait fausse sans ce recalcul.
+  scheduleCount(currentMode);
 }
 
 function isUnwanted(r){
@@ -880,7 +910,7 @@ async function runDeptSearch(){
   reset(); showProgress();
   setProgress(nameQuery?`Recherche "${nameQuery}"…`:'Connexion à l\'Annuaire…',5,'data.gouv.fr');
   try{
-    const {results:rawAll,total,truncated}=await fetchAllPages(dept,size,sector,nameQuery,
+    const {results:rawAll,total,truncated,failedPages}=await fetchAllPages(dept,size,sector,nameQuery,
       (page,totalPages,loaded,tot)=>setProgress(
         'Chargement des entreprises…',
         5+Math.round(page/totalPages*88),
@@ -898,8 +928,9 @@ async function runDeptSearch(){
     const nbSiege=leads.filter(l=>l.hasSiege).length;
     const nbEtab=leads.length-nbSiege;
     const truncNote=truncated?` ⚠️ Limité à 1000 sur ${total}`:'';
+    const failNote=failedPages?` ⚠️ ${failedPages} page(s) non chargée(s) — relancez la recherche`:'';
     document.getElementById('sourceInfo').innerHTML=
-      `🏢 <b>${leads.length}</b> entreprises — <b>${nbSiege}</b> sièges · <b>${nbEtab}</b> établissements${truncNote} · INSEE/data.gouv.fr`;
+      `🏢 <b>${leads.length}</b> entreprises — <b>${nbSiege}</b> sièges · <b>${nbEtab}</b> établissements${truncNote}${failNote} · INSEE/data.gouv.fr`;
     document.getElementById('sourceInfo').style.display='block';
     document.getElementById('s2').textContent=deptLabel.split(' – ')[0]||dept;
   } catch(e){
@@ -927,7 +958,7 @@ async function runGeoSearch(){
     userDeptCode=deptInfo.deptCode; // Mémorisé pour le compteur en mode géo
     setProgress('Connexion à l\'Annuaire des Entreprises…',18,'data.gouv.fr');
 
-    const {results:rawAll,total,truncated}=await fetchAllPages(deptInfo.deptCode,size,sector,nameQuery,
+    const {results:rawAll,total,truncated,failedPages}=await fetchAllPages(deptInfo.deptCode,size,sector,nameQuery,
       (page,totalPages,loaded,tot)=>setProgress(
         'Chargement des entreprises…',
         18+Math.round(page/totalPages*68),
@@ -950,8 +981,9 @@ async function runGeoSearch(){
     allLeads=leads;
     const city=deptInfo.city||'votre position';
     const truncNote=truncated?` (base de ${total} entreprises, limitée à 1000)`:'';
+    const failNote=failedPages?` ⚠️ ${failedPages} page(s) non chargée(s) — relancez la recherche`:'';
     document.getElementById('sourceInfo').innerHTML=
-      `📍 <b>${leads.length}</b> entreprises dans <b>${selectedRadius} km</b> autour de <b>${city}</b>${truncNote}`;
+      `📍 <b>${leads.length}</b> entreprises dans <b>${selectedRadius} km</b> autour de <b>${city}</b>${truncNote}${failNote}`;
     document.getElementById('sourceInfo').style.display='block';
     document.getElementById('s2').textContent=selectedRadius+' km';
   } catch(e){
