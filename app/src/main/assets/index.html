@@ -722,6 +722,12 @@ function parseAnnuaireResult(r, distance, filterDept){
   // de 2 à 3 ans quand elle est là. Affichée pour que la fraîcheur soit visible.
   const trancheAnneeBrute=String(r.annee_tranche_effectif_salarie||'');
   const trancheAnnee=/^\d{4}$/.test(trancheAnneeBrute)?trancheAnneeBrute:'';
+
+  // Effectif de l'établissement affiché, distinct de celui de l'unité légale ci-dessus.
+  // Un groupe de 9 sites peut avoir des établissements de 2, 11 ou 22 salariés, voire NN :
+  // savoir combien de personnes travaillent sur le site visité change l'approche commerciale.
+  const trancheSiteCode=String(display.tranche_effectif_salarie||'').toUpperCase();
+  const trancheSite=UNKNOWN_TRANCHES.has(trancheSiteCode)?'':(TRANCHES[trancheSiteCode]||'');
   const addr=[display.adresse,display.code_postal,display.commune].filter(Boolean).join(' ');
   const city=(display.commune||'').replace(/\b\w/g,c=>c.toUpperCase());
 
@@ -740,6 +746,8 @@ function parseAnnuaireResult(r, distance, filterDept){
     trancheCode: tranche,
     tranche: TRANCHES[tranche]||(UNKNOWN_TRANCHES.has(tranche)?'N/R':tranche),
     trancheAnnee,
+    trancheSite,
+    nbEtabs: matchingEtabs.length,
     lat:parseFloat(display.latitude||s.latitude)||null,
     lon:parseFloat(display.longitude||s.longitude)||null,
     distance: distance!=null ? Math.round(distance*10)/10 : null,
@@ -1085,11 +1093,17 @@ function renderLeads(){
 
       const caEstime = TRANCHE_REVENUE[l.trancheCode] || (cat ? ({PME:'< 50 M€',ETI:'50 M€ – 1,5 Md€',GE:'> 1,5 Md€'}[cat]||'N/C') : 'N/C');
 
+      // L'effectif principal est celui de l'unité légale. Quand l'établissement affiché
+      // a le sien et qu'il diffère, on montre les deux : le groupe qualifie le compte,
+      // le site dit combien de personnes le commercial trouvera sur place.
+      const aEffectifSite = l.trancheSite && l.trancheSite !== l.tranche;
+
       let infoBlock='';
       if(!isBoamp){
         const pappersNote=`<button class="pappers-btn" onclick="enrichOneSiren('${l.siren}')" ${!l.siren?'disabled':''}>📊 Vérifier le CA réel (Pappers)</button>`;
         infoBlock=`<div class="info-section">
-          <div class="info-row"><span class="info-label">Effectif</span><span class="info-value">${l.tranche||'Non renseigné'}${l.trancheAnnee?`<span class="tranche-year">(${l.trancheAnnee})</span>`:''}</span></div>
+          <div class="info-row"><span class="info-label">${aEffectifSite?'Effectif entreprise':'Effectif'}</span><span class="info-value">${l.tranche||'Non renseigné'}${l.trancheAnnee?`<span class="tranche-year">(${l.trancheAnnee})</span>`:''}</span></div>
+          ${aEffectifSite?`<div class="info-row"><span class="info-label">Dont ce site</span><span class="info-value">${l.trancheSite}</span></div>`:''}
           <div class="info-row ca-row"><span class="info-label ca-label">CA estimé *</span><span class="info-value big ca-value">${caEstime}</span></div>
           <div class="info-row res-row" style="display:none"><span class="info-label">Résultat net</span><span class="info-value res-value"></span></div>
           ${cat?`<div class="info-row"><span class="info-label">Catégorie</span><span class="info-value">${CAT_LABEL[cat]||cat}</span></div>`:''}
@@ -1159,7 +1173,7 @@ function exportLeads(){
   const b=list.map(l=>{
     const fav=lc[leadId(l)]==='fav'?' ⭐':'';
     if(l.type==='boamp') return `${l.name}${fav}\nMARCHÉ PUBLIC BOAMP\nObjet : ${l.objet}\nVille : ${l.city}\nDate limite : ${l.deadline}\nValeur : ${l.valeur}`;
-    return `${l.name}${fav}\nSIREN : ${l.siren}\nSecteur : ${l.nafLabel} (${l.nafCode})\nEffectif : ${l.tranche}${l.trancheAnnee?` (${l.trancheAnnee})`:''}\nCatégorie : ${l.categorie||'N/C'} — CA estimé : ${CAT_REVENUE[l.categorie]||'N/C'}\nAdresse : ${l.address}${l.distance!=null?' — '+l.distance+' km':''}`;
+    return `${l.name}${fav}\nSIREN : ${l.siren}\nSecteur : ${l.nafLabel} (${l.nafCode})\nEffectif : ${l.tranche}${l.trancheAnnee?` (${l.trancheAnnee})`:''}${l.trancheSite&&l.trancheSite!==l.tranche?` — ce site : ${l.trancheSite}`:''}\nCatégorie : ${l.categorie||'N/C'} — CA estimé : ${CAT_REVENUE[l.categorie]||'N/C'}\nAdresse : ${l.address}${l.distance!=null?' — '+l.distance+' km':''}`;
   }).join('\n\n---\n\n');
   if(window.AndroidBridge) window.AndroidBridge.sendEmailWithBody('Export Barcodis Radar — '+list.length+' résultats',b);
 }

@@ -78,7 +78,11 @@ Le code `tranche_effectif_salarie` de l'INSEE est réutilisé indépendamment da
 
 **Provenance et fraîcheur** : `tranche_effectif_salarie` vient de l'INSEE (SIRENE), alimenté par les déclarations sociales. C'est une tranche, jamais un effectif exact, et la donnée est **en retard de 2 à 3 ans** (relevé 2023 en août 2026). L'API expose l'année de référence dans `annee_tranche_effectif_salarie` — **souvent `null`** — affichée entre parenthèses à côté de l'effectif quand elle existe (`trancheAnnee`, validée par `/^\d{4}$/`).
 
-⚠️ **L'effectif est celui de l'unité légale, pas de l'établissement local** : `parseAnnuaireResult` lit `r.tranche_effectif_salarie` à la racine, alors que l'adresse et le NAF viennent de `display` (l'établissement local quand le siège est hors département). Un site de 15 personnes rattaché à un groupe national affiche donc l'effectif du groupe. Utile pour qualifier le compte, trompeur si on croit lire la taille du site — `hasSiege` permettrait de lever l'ambiguïté à l'affichage. Reste à vérifier si `matching_etablissements[]` porte sa propre tranche : si oui, l'effectif du site local devient affichable.
+**Deux effectifs distincts sont affichés** : `r.tranche_effectif_salarie` (racine) = l'**unité légale**, et `display.tranche_effectif_salarie` = l'**établissement** montré (le site local quand le siège est hors département, le siège sinon). Les objets de `matching_etablissements[]` portent bien leur propre tranche — vérifié sur Barcodis : 9 établissements allant de 2 salariés à 22, certains en `NN`.
+
+L'ambiguïté était réelle : l'adresse et le NAF viennent de `display` alors que l'effectif venait de la racine, donc un site de 15 personnes rattaché à un groupe national affichait l'effectif du groupe à côté de l'adresse locale. Depuis le 2026-08-06 la carte montre « Effectif entreprise » **et** « Dont ce site » (`trancheSite`) quand les deux diffèrent — le groupe qualifie le compte, le site dit ce que le commercial trouvera sur place. La ligne site est omise si l'établissement est `NN` ou si les deux valeurs sont identiques (mono-site).
+
+⚠️ **Le filtrage porte toujours sur l'unité légale** (`isUnwanted`, `applySizeFilter`, paramètre API) : c'est volontaire, on qualifie le compte et non le site. Un grand groupe reste donc remonté même si son établissement local est minuscule.
 
 Le **CA estimé** n'est pas une donnée mais un calcul de l'app (`TRANCHE_REVENUE`), dérivé de la seule tranche d'effectif. Seul le bouton Pappers renvoie un CA réel.
 
