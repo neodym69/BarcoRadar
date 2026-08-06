@@ -107,7 +107,8 @@ Effet de bord positif : le compteur d'estimation (`fetchPreviewCount`, nommé `e
 - Chaîne de déploiement `E:\Android\BarcoRadar` + `deploy.ps1` éprouvée de bout en bout (pull, génération de `local.properties`, build, vérification SHA256, `adb install`).
 - **Tranches poussées côté API** dans la foulée (voir « Filtres taille ») : le filtrage client-side arrivait après le plafond de 1000, donc les `NN` — nombreux — évinçaient des entreprises valables jamais chargées. Paramètre `tranche_effectif_salarie` confirmé par l'utilisateur sur l'API réelle : 10 000 → 1 081 sur dept 69 / section C.
 - `fetchAllPages` : une page en échec réseau était remplacée par un tableau vide en silence (25 entreprises perdues sans trace). Les échecs sont désormais comptés (`failedPages`) et signalés dans le bandeau de résultats.
-- **Reste à faire** : valider sur mobile que les recherches auparavant tronquées (bandeau « ⚠️ Limité à 1000 sur N ») remontent maintenant plus de leads pertinents, et que le compteur d'estimation colle au résultat réel.
+- **Validé sur mobile le 06/08** : les recherches auparavant tronquées remontent nettement plus de leads pertinents. Le passage du filtre de tranches côté API est confirmé en conditions réelles.
+- Aucun bug connu non résolu à cette date.
 
 ## Point de situation — 2026-07-08
 
